@@ -1,4 +1,4 @@
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
     public static partial class N
     {

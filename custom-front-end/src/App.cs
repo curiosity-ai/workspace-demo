@@ -3,9 +3,9 @@ using Mosaik.Components;
 using Tesserae;
 using static H5.Core.dom;
 
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
-    internal static class CuriosityWorkspaceInitializerApp
+    internal static class McpDemoApp
     {
         private static void Main()
         {

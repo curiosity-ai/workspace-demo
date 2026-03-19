@@ -1,4 +1,4 @@
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
     // Node constant classes are defined in nodes/*.cs via partial class.
     public static partial class N { }

@@ -7,7 +7,7 @@ using static H5.Core.dom;
 using static Mosaik.UI;
 using static Tesserae.UI;
 
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
     public class HomeView : IComponent
     {

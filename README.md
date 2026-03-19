@@ -38,6 +38,21 @@ generator.json          <- describe your data model here
 
 ## Quick Start (5 steps)
 
+### 0. Copy Environment Variables Template
+**macOS / Linux:**
+```bash
+cp .env.example .env
+```
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+Change `WORKSPACE_INSTANCE` and `WORKSPACE_PORT` if you want to run multiple workspaces simultaneously (see next section).
+
+
+### 0.1. Run Init Script (Optional)
+
 ### 1. Start the workspace
 
 ```bash
@@ -69,16 +84,6 @@ Or use the standalone script (without Compose):
 ### 2. Configure tokens
 
 Open `http://localhost:8080`, log in (`admin`/`admin`), finish the setup wizard, then generate tokens in the admin UI.
-
-**macOS / Linux:**
-```bash
-cp .env.example .env
-```
-
-**Windows (PowerShell):**
-```powershell
-Copy-Item .env.example .env
-```
 
 Edit `.env` and set:
 
@@ -170,10 +175,10 @@ These commands work the same on all platforms:
 dotnet run --project generator/Generator.csproj
 
 # Run the data connector (push schema + data)
-dotnet run --project data-connector/CuriosityWorkspaceInitializer.DataConnector.csproj
+dotnet run --project data-connector/McpDemo.DataConnector.csproj
 
 # Build the front-end
-dotnet build custom-front-end/CuriosityWorkspaceInitializer.FrontEnd.csproj -c Release
+dotnet build custom-front-end/McpDemo.FrontEnd.csproj -c Release
 
 # Upload front-end
 curiosity-cli upload-front-end -s http://localhost:8080/ -t $INTERFACE_UPLOAD_TOKEN \
@@ -184,7 +189,7 @@ curiosity-cli import-workspace-definitions -s http://localhost:8080/ -t $CURIOSI
   --import-path workspace-definitions --zip true
 
 # Wipe all domain nodes (for re-ingestion)
-dotnet run --project workspace-cleaner/CuriosityWorkspaceInitializer.WorkspaceCleaner.csproj
+dotnet run --project workspace-cleaner/McpDemo.WorkspaceCleaner.csproj
 
 # Run generator tests
 dotnet test generator-tests/Generator.Tests.csproj
@@ -209,7 +214,7 @@ See [`docs/GENERATOR-INPUTS.md`](docs/GENERATOR-INPUTS.md) for the full config r
 ## Project Structure
 
 ```
-CuriosityWorkspaceInitializer/
+McpDemo/
 ├── .env.example                    # Token template
 ├── generator.json                  # Data model definition
 ├── docker-compose.yml              # Workspace + runner services

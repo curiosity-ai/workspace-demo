@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <RootNamespace>CuriosityWorkspaceInitializer.WorkspaceCleaner</RootNamespace>
+    <RootNamespace>McpDemo.DataConnector</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

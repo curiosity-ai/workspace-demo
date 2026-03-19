@@ -32,10 +32,10 @@ cp .env.example .env                 # configure tokens
 dotnet run --project generator/Generator.csproj
 
 # Run the data connector (push schema + seed data)
-dotnet run --project data-connector/CuriosityWorkspaceInitializer.DataConnector.csproj
+dotnet run --project data-connector/McpDemo.DataConnector.csproj
 
 # Build the front-end (output: custom-front-end/bin/Release/netstandard2.0/h5/)
-dotnet build custom-front-end/CuriosityWorkspaceInitializer.FrontEnd.csproj -c Release
+dotnet build custom-front-end/McpDemo.FrontEnd.csproj -c Release
 
 # Upload front-end
 curiosity-cli upload-front-end -s <workspace-url> -t <interface-token> -p <path-to-h5-folder>
@@ -44,7 +44,7 @@ curiosity-cli upload-front-end -s <workspace-url> -t <interface-token> -p <path-
 curiosity-cli import-workspace-definitions -s <workspace-url> -t <api-token> --import-path workspace-definitions --zip true
 
 # Wipe all domain nodes
-dotnet run --project workspace-cleaner/CuriosityWorkspaceInitializer.WorkspaceCleaner.csproj
+dotnet run --project workspace-cleaner/McpDemo.WorkspaceCleaner.csproj
 
 # Run generator tests
 dotnet test generator-tests/Generator.Tests.csproj

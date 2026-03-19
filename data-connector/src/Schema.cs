@@ -1,6 +1,6 @@
 using Curiosity.Library;
 
-namespace CuriosityWorkspaceInitializer.DataConnector;
+namespace McpDemo.DataConnector;
 
 // Node classes are defined in nodes/*.cs via partial class.
 public static partial class Schema

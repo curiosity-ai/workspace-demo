@@ -10,7 +10,7 @@ using static Tesserae.UI;
 using static Mosaik.UI;
 using Node = Mosaik.Schema.Node;
 
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
     public class DemoItemRenderer : INodeRenderer, INodeTableRenderer
     {

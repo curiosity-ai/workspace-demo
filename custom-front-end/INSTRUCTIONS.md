@@ -5,7 +5,7 @@ The front-end is a C# SPA compiled to JavaScript using the h5 compiler. It targe
 ## Build
 
 ```bash
-dotnet build custom-front-end/CuriosityWorkspaceInitializer.FrontEnd.csproj -c Release
+dotnet build custom-front-end/McpDemo.FrontEnd.csproj -c Release
 ```
 
 Output goes to `custom-front-end/bin/Release/netstandard2.0/h5/`.

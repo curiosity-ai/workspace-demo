@@ -1,6 +1,6 @@
 using Curiosity.Library;
 
-namespace CuriosityWorkspaceInitializer.DataConnector;
+namespace McpDemo.DataConnector;
 
 public static partial class Schema
 {

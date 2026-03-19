@@ -3,7 +3,7 @@ using Tesserae;
 using static Mosaik.UI;
 using static H5.Core.dom;
 
-namespace CuriosityWorkspaceInitializer.FrontEnd
+namespace McpDemo.FrontEnd
 {
     internal class DemoItemsView : IComponent
     {

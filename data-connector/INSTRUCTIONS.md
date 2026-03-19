@@ -5,7 +5,7 @@ The data connector pushes the graph schema and data into the workspace.
 ## Run
 
 ```bash
-dotnet run --project data-connector/CuriosityWorkspaceInitializer.DataConnector.csproj
+dotnet run --project data-connector/McpDemo.DataConnector.csproj
 ```
 
 Requires `CURIOSITY_API_TOKEN` in `.env` and the workspace running at `CURIOSITY_URL`.

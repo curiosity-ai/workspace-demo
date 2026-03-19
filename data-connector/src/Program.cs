@@ -1,8 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Curiosity.Library;
-using CuriosityWorkspaceInitializer.DataConnector;
-using static CuriosityWorkspaceInitializer.DataConnector.Schema;
+using McpDemo.DataConnector;
+using static McpDemo.DataConnector.Schema;
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
 var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");

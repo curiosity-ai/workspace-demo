@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CuriosityWorkspaceInitializer.DataConnector;
+namespace McpDemo.DataConnector;
 
 public static partial class SeedData
 {
