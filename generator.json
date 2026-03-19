@@ -1,0 +1,40 @@
+{
+  "projectName": "CuriosityWorkspaceInitializer",
+  "workspaceName": "Curiosity Init Starter",
+  "nodes": [
+    {
+      "name": "DemoItem",
+      "keyField": "Id",
+      "overwrite": true,
+      "generatePreview": true,
+      "displayName": "Demo Item",
+      "color": "#2d7dd2",
+      "icon": "Document",
+      "sidebar": true,
+      "properties": [
+        { "name": "Title",       "type": "string" },
+        { "name": "Description", "type": "string" },
+        { "name": "Category",    "type": "string" }
+      ]
+    },
+    {
+      "name": "DemoItemDetails",
+      "keyField": "Id",
+      "overwrite": true,
+      "displayName": "Demo Item Details",
+      "color": "#e84855",
+      "icon": "ObjFile",
+      "properties": [
+        { "name": "Title",       "type": "string" },
+        { "name": "Description", "type": "string" },
+        { "name": "FullText",    "type": "string" }
+      ]
+    }
+  ],
+  "edges": [
+    { "fromNode": "DemoItem", "toNode": "DemoItemDetails", "name": "HasDetails", "hasMany": false }
+  ],
+  "frontEnd": {
+    "primaryNode": "DemoItem"
+  }
+}

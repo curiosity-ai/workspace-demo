@@ -1,0 +1,78 @@
+services:
+  workspace:
+    image: curiosityai/curiosity:nightly
+    container_name: curiosity-workspace-${WORKSPACE_INSTANCE:-init}
+    platform: ${CURIOSITY_WORKSPACE_PLATFORM:-linux/amd64}
+    ports:
+      - "${WORKSPACE_PORT:-8080}:8080"
+    environment:
+      storage: /data/curiosity
+      # Disable .NET ResourceMonitoring: cgroup v1 paths don't exist on cgroup v2 hosts (Docker Desktop on macOS)
+      MSK_DISABLE_RESOURCE_MONITORING: "true"
+    volumes:
+      - ./data/${WORKSPACE_INSTANCE:-init}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8080' 2>/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curiosity-runner-${WORKSPACE_INSTANCE:-init}
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CURIOSITY_URL: http://workspace:8080/
+    depends_on:
+      workspace:
+        condition: service_healthy
+    profiles:
+      - runner
+
+  upload-front-end:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curiosity-upload-front-end-${WORKSPACE_INSTANCE:-init}
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CURIOSITY_URL: http://workspace:8080/
+    depends_on:
+      workspace:
+        condition: service_healthy
+    profiles:
+      - upload-front-end
+    command: ["bash", "scripts/upload-front-end.sh"]
+
+  upload-endpoints:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curiosity-upload-endpoints-${WORKSPACE_INSTANCE:-init}
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CURIOSITY_URL: http://workspace:8080/
+    depends_on:
+      workspace:
+        condition: service_healthy
+    profiles:
+      - upload-endpoints
+    command: ["bash", "scripts/upload-endpoints.sh"]

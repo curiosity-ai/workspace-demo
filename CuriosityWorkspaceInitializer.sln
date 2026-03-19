@@ -1,0 +1,50 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuriosityWorkspaceInitializer.DataConnector", "data-connector\CuriosityWorkspaceInitializer.DataConnector.csproj", "{AA4E054C-17C6-4683-9EC4-2C99762F5D95}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuriosityWorkspaceInitializer.FrontEnd", "custom-front-end\CuriosityWorkspaceInitializer.FrontEnd.csproj", "{98F004CC-8C6B-4F2A-8B2A-BF694AFEA554}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Generator", "generator\Generator.csproj", "{CB1A2345-6789-0ABC-DEF0-123456789ABC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Generator.Tests", "generator-tests\Generator.Tests.csproj", "{DA2B3456-7890-1BCD-EF01-234567890BCD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workspace-cleaner", "workspace-cleaner", "{64DA6AE2-A8F2-763F-A2EF-829E4136AFD1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuriosityWorkspaceInitializer.WorkspaceCleaner", "workspace-cleaner\CuriosityWorkspaceInitializer.WorkspaceCleaner.csproj", "{F6F77476-287E-45B5-AEFC-F67B9C521F89}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AA4E054C-17C6-4683-9EC4-2C99762F5D95}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AA4E054C-17C6-4683-9EC4-2C99762F5D95}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AA4E054C-17C6-4683-9EC4-2C99762F5D95}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AA4E054C-17C6-4683-9EC4-2C99762F5D95}.Release|Any CPU.Build.0 = Release|Any CPU
+		{98F004CC-8C6B-4F2A-8B2A-BF694AFEA554}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{98F004CC-8C6B-4F2A-8B2A-BF694AFEA554}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{98F004CC-8C6B-4F2A-8B2A-BF694AFEA554}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{98F004CC-8C6B-4F2A-8B2A-BF694AFEA554}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CB1A2345-6789-0ABC-DEF0-123456789ABC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CB1A2345-6789-0ABC-DEF0-123456789ABC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CB1A2345-6789-0ABC-DEF0-123456789ABC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CB1A2345-6789-0ABC-DEF0-123456789ABC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DA2B3456-7890-1BCD-EF01-234567890BCD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DA2B3456-7890-1BCD-EF01-234567890BCD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DA2B3456-7890-1BCD-EF01-234567890BCD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DA2B3456-7890-1BCD-EF01-234567890BCD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6F77476-287E-45B5-AEFC-F67B9C521F89}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6F77476-287E-45B5-AEFC-F67B9C521F89}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6F77476-287E-45B5-AEFC-F67B9C521F89}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6F77476-287E-45B5-AEFC-F67B9C521F89}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F6F77476-287E-45B5-AEFC-F67B9C521F89} = {64DA6AE2-A8F2-763F-A2EF-829E4136AFD1}
+	EndGlobalSection
+EndGlobal

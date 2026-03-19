@@ -1,0 +1,269 @@
+# Curiosity Workspace Starter
+
+Starter template for building a knowledge-graph application on [Curiosity Workspace](https://curiosity.ai). Includes a data connector, custom front-end, workspace scripts, and a code generator — everything you need to go from data model to working UI.
+
+Works on **macOS**, **Linux**, and **Windows**.
+
+## Architecture
+
+```
+generator.json          <- describe your data model here
+        |
+        v
+  generator/            <- generates boilerplate for all three components
+        |
+        |-- data-connector/       .NET 10 console app - schema + data ingestion
+        |-- custom-front-end/     C# -> JS (h5 compiler) - SPA with views + renderers
+        +-- workspace-definitions/  endpoints + ChatAI tools - uploaded to workspace runtime
+```
+
+| Component | What it does |
+|---|---|
+| **data-connector/** | Defines the graph schema (`[Node]`, `[Key]`, `[Property]`), creates nodes and edges |
+| **custom-front-end/** | Search views, node renderers with tabs (overview, relationships, graph), sidebar navigation |
+| **workspace-definitions/** | REST endpoints (`code/endpoints/`) and ChatAI tools (`code/chat-ai-tools/`) that run inside the workspace |
+| **generator/** | Code generator that reads `generator.json` and produces schema, seed, views, and renderers |
+| **workspace-cleaner/** | Utility to delete all domain nodes (useful when re-ingesting from scratch) |
+
+## Prerequisites
+
+| Tool | Install |
+|---|---|
+| .NET SDK 10.0+ | [dotnet.microsoft.com/download](https://dotnet.microsoft.com/download) |
+| Docker | [docker.com](https://www.docker.com/) |
+| h5 Compiler | `dotnet tool install --global h5-compiler` |
+| Curiosity CLI | `dotnet tool install --global Curiosity.CLI` |
+
+---
+
+## Quick Start (5 steps)
+
+### 1. Start the workspace
+
+```bash
+docker compose up -d workspace
+```
+
+First run pulls the image and may take a few minutes. The workspace will be at `http://localhost:8080`.
+
+The instance name and port are read from `.env` (copy from `.env.example` if you haven't already):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `WORKSPACE_INSTANCE` | `init` | Unique name — used in container names and local data folder (`./data/<name>/`) |
+| `WORKSPACE_PORT` | `8080` | Host port |
+
+To run multiple workspaces simultaneously, create a separate `.env` file per instance with a different name and port, then pass it with `--env-file`:
+
+```bash
+docker compose --env-file .env.project2 up -d workspace
+```
+
+Or use the standalone script (without Compose):
+
+| OS | Command |
+|---|---|
+| macOS / Linux | `./scripts/init-workspace.sh` |
+| Windows | `.\scripts\init-workspace.ps1` |
+
+### 2. Configure tokens
+
+Open `http://localhost:8080`, log in (`admin`/`admin`), finish the setup wizard, then generate tokens in the admin UI.
+
+**macOS / Linux:**
+```bash
+cp .env.example .env
+```
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set:
+
+| Variable | Required | Where to get it                                                                          |
+|---|---|------------------------------------------------------------------------------------------|
+| `CURIOSITY_API_TOKEN` | **Yes** | Admin UI → Manage → Tokens → New Token → Library → Give it a name  → copy token          |
+| `INTERFACE_UPLOAD_TOKEN` | Recommended | Admin UI → Manage → Tokens → New Token → Interface Upload → Give it a name  → copy token |
+| `OPENAI_API_KEY` | Only for AI chat | Your OpenAI account                                                                      |
+
+See [`docs/API-KEYS.md`](docs/API-KEYS.md) for detailed instructions.
+
+### 3. Run the full deploy
+
+**macOS / Linux:**
+```bash
+./scripts/run-demo.sh
+```
+
+**Windows (PowerShell):**
+```powershell
+.\scripts\run-demo.ps1
+```
+
+This single script:
+1. Pushes schema and seed data to the workspace graph
+2. Builds the front-end (C# → JavaScript via h5)
+3. Uploads the front-end (if `INTERFACE_UPLOAD_TOKEN` is set)
+4. Uploads workspace definitions (if `CURIOSITY_API_TOKEN` is set)
+
+### 4. Configure search (in workspace UI)
+
+Open the workspace admin UI and enable Full-Text Search on:
+- **DemoItem**: Title, Description, Category
+- **DemoItemDetails**: Title, Description
+
+For AI-powered search, also enable AI Search (vector) on the same fields.
+
+See [`search-configuration/INSTRUCTIONS.md`](search-configuration/INSTRUCTIONS.md).
+
+### 5. Open the app
+
+Navigate to `http://localhost:8080`. You should see:
+- **Home**: Search across all data
+- **Sidebar**: Quick link to Demo Items
+- **Node renderers**: Click any result to see tabs (Overview, relationships, Graph)
+
+---
+
+## Docker Compose (containerized runner)
+
+If you prefer not to install .NET/h5 locally, use the runner container:
+
+```bash
+# Start workspace
+docker compose up -d workspace
+
+# Run connector + build + upload (after .env is configured)
+docker compose run --rm runner ./scripts/run-demo.sh
+
+# Or just rebuild and upload the front-end
+docker compose run --rm --profile upload-front-end upload-front-end
+
+# Or just upload endpoints and ChatAI tools
+docker compose run --rm --profile upload-endpoints upload-endpoints
+```
+
+---
+
+## Scripts Reference
+
+All scripts are available as both `.sh` (macOS/Linux) and `.ps1` (Windows PowerShell).
+
+| Script | What it does |
+|---|---|
+| `init-workspace` | Starts a local workspace Docker container, waits until ready |
+| `run-demo` | Full deploy: data connector → build front-end → upload front-end → upload workspace definitions |
+| `upload-front-end` | Build + upload front-end and workspace definitions only (no data connector) |
+| `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
+| `init-project` | Rename the project (updates .sln, .csproj, namespaces) |
+
+---
+
+## Running Components Individually
+
+These commands work the same on all platforms:
+
+```bash
+# Generate boilerplate from generator.json
+dotnet run --project generator/Generator.csproj
+
+# Run the data connector (push schema + data)
+dotnet run --project data-connector/CuriosityWorkspaceInitializer.DataConnector.csproj
+
+# Build the front-end
+dotnet build custom-front-end/CuriosityWorkspaceInitializer.FrontEnd.csproj -c Release
+
+# Upload front-end
+curiosity-cli upload-front-end -s http://localhost:8080/ -t $INTERFACE_UPLOAD_TOKEN \
+  -p custom-front-end/bin/Release/netstandard2.0/h5
+
+# Upload workspace definitions
+curiosity-cli import-workspace-definitions -s http://localhost:8080/ -t $CURIOSITY_API_TOKEN \
+  --import-path workspace-definitions --zip true
+
+# Wipe all domain nodes (for re-ingestion)
+dotnet run --project workspace-cleaner/CuriosityWorkspaceInitializer.WorkspaceCleaner.csproj
+
+# Run generator tests
+dotnet test generator-tests/Generator.Tests.csproj
+```
+
+---
+
+## Generator
+
+The generator reads `generator.json` and produces boilerplate for all three components.
+
+```bash
+dotnet run --project generator/Generator.csproj
+```
+
+See [`docs/GENERATOR-INPUTS.md`](docs/GENERATOR-INPUTS.md) for the full config reference.
+
+**Key concept**: Per-node files (schemas, seeds, views, renderers) respect the `overwrite` flag. Set `overwrite: true` during scaffolding, then flip to `false` once you customize a file. The generator will skip it on re-run.
+
+---
+
+## Project Structure
+
+```
+CuriosityWorkspaceInitializer/
+├── .env.example                    # Token template
+├── generator.json                  # Data model definition
+├── docker-compose.yml              # Workspace + runner services
+├── Dockerfile                      # Runner image (dotnet + h5 + curiosity-cli)
+├── generator/                      # Code generator
+├── generator-tests/                # Generator unit tests
+├── data-connector/                 # Schema + data ingestion
+│   └── src/
+│       ├── nodes/                  # Per-node schema classes
+│       └── seed/                   # Per-node seed data
+├── custom-front-end/               # C# → JS front-end
+│   └── src/
+│       ├── nodes/                  # Per-node field constants
+│       ├── Views/                  # Per-node renderers
+│       ├── App.cs                  # Routes + sidebar
+│       └── HomeView.cs             # Search home page
+├── workspace-definitions/          # Workspace runtime scripts
+│   └── code/
+│       ├── endpoints/              # REST endpoints
+│       └── chat-ai-tools/          # ChatAI tools
+├── workspace-cleaner/              # Delete all domain nodes
+├── scripts/                        # Shell + PowerShell scripts for setup/deploy
+├── docs/                           # Additional documentation
+├── workspace-setup/                # Workspace setup guide
+├── search-configuration/           # Search setup guide
+└── nlp-configuration/              # NLP setup guide
+```
+
+## Environment Variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `WORKSPACE_INSTANCE` | `init` | Container name suffix and local data folder name — change per instance when running multiple workspaces |
+| `WORKSPACE_PORT` | `8080` | Host port mapped to the workspace container |
+| `CURIOSITY_URL` | `http://localhost:8080/` | Workspace URL used by the data connector — must match `WORKSPACE_PORT` |
+| `CURIOSITY_API_TOKEN` | — | **Required.** Data connector + endpoint/tool uploads |
+| `INTERFACE_UPLOAD_TOKEN` | — | Recommended. Front-end upload |
+| `OPENAI_API_KEY` | — | Only if workspace AI provider requires it |
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Workspace not reachable | Run `docker compose up -d workspace` and wait for healthy status (`docker ps`) |
+| Front-end not uploaded | Set `INTERFACE_UPLOAD_TOKEN` in `.env` and re-run the upload-front-end script |
+| Endpoints not uploaded | Set `CURIOSITY_API_TOKEN` in `.env` and re-run the upload-endpoints script |
+| `sudo` errors | Don't use `sudo`. Run `chmod +x scripts/*.sh` if needed |
+| Search returns no results | Enable Full-Text Search on node types in the workspace admin UI |
+| `import-workspace-definitions` not found or `--zip` unrecognized | Upgrade Curiosity CLI: `dotnet tool update --global Curiosity.CLI` |
+| PowerShell execution policy error | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+
+## Windows Setup Notes
+
+- **Docker Desktop**: Install Docker Desktop for Windows with WSL 2 backend enabled.
+- **PowerShell scripts**: Use the `.ps1` scripts in the `scripts/` directory. If blocked by execution policy, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- **.env file**: Copy `.env.example` to `.env` using `Copy-Item .env.example .env`.
+- **Workspace installer**: On Windows, you can also install the workspace natively using the installer from the Curiosity website instead of Docker.
