@@ -6,7 +6,7 @@ using static McpDemo.DataConnector.Schema;
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
 var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");
-var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "Curiosity Init Starter";
+var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "Medicine Explorer";
 
 if (string.IsNullOrWhiteSpace(apiToken) || apiToken == "replace-with-api-token")
 {
@@ -20,41 +20,54 @@ await CreateSchemasAsync(graph);
 await UploadDataAsync(graph);
 await CreateLinksAsync(graph);
 
-var demoItemResp  = await graph.QueryAsync(q => q.StartAt(nameof(Nodes.DemoItem)).EmitCount("C"));
-var demoItemCount = demoItemResp.GetEmittedCount("C");
-Console.WriteLine($"Connector completed. DemoItem count: {demoItemCount}");
-var demoItemDetailsResp  = await graph.QueryAsync(q => q.StartAt(nameof(Nodes.DemoItemDetails)).EmitCount("C"));
-var demoItemDetailsCount = demoItemDetailsResp.GetEmittedCount("C");
-Console.WriteLine($"Connector completed. DemoItemDetails count: {demoItemDetailsCount}");
+var medicineResp  = await graph.QueryAsync(q => q.StartAt(nameof(Nodes.Medicine)).EmitCount("C"));
+var medicineCount = medicineResp.GetEmittedCount("C");
+Console.WriteLine($"Connector completed. Medicine count: {medicineCount}");
+var sideEffectResp  = await graph.QueryAsync(q => q.StartAt(nameof(Nodes.SideEffect)).EmitCount("C"));
+var sideEffectCount = sideEffectResp.GetEmittedCount("C");
+Console.WriteLine($"Connector completed. SideEffect count: {sideEffectCount}");
+var indicationResp  = await graph.QueryAsync(q => q.StartAt(nameof(Nodes.Indication)).EmitCount("C"));
+var indicationCount = indicationResp.GetEmittedCount("C");
+Console.WriteLine($"Connector completed. Indication count: {indicationCount}");
 
 static async Task CreateSchemasAsync(Graph graph)
 {
-    await graph.CreateNodeSchemaAsync<Nodes.DemoItem>();
-    await graph.CreateNodeSchemaAsync<Nodes.DemoItemDetails>();
+    await graph.CreateNodeSchemaAsync<Nodes.Medicine>();
+    await graph.CreateNodeSchemaAsync<Nodes.SideEffect>();
+    await graph.CreateNodeSchemaAsync<Nodes.Indication>();
     await graph.CreateEdgeSchemaAsync(typeof(Edges));
 }
 
 static async Task UploadDataAsync(Graph graph)
 {
-    foreach (var item in SeedData.GetDemoItems())
+    foreach (var item in SeedData.GetMedicines())
     {
-        graph.AddOrUpdate(new Nodes.DemoItem
+        graph.AddOrUpdate(new Nodes.Medicine
         {
             Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            Category = item.Category,
+            Name = item.Name,
+            ChemicalClass = item.ChemicalClass,
+            HabitForming = item.HabitForming,
+            TherapeuticClass = item.TherapeuticClass,
+            ActionClass = item.ActionClass,
         });
     }
 
-    foreach (var item in SeedData.GetDemoItemDetailss())
+    foreach (var item in SeedData.GetSideEffects())
     {
-        graph.AddOrUpdate(new Nodes.DemoItemDetails
+        graph.AddOrUpdate(new Nodes.SideEffect
         {
             Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            FullText = item.FullText,
+            Name = item.Name,
+        });
+    }
+
+    foreach (var item in SeedData.GetIndications())
+    {
+        graph.AddOrUpdate(new Nodes.Indication
+        {
+            Id = item.Id,
+            Name = item.Name,
         });
     }
 
@@ -63,12 +76,28 @@ static async Task UploadDataAsync(Graph graph)
 
 static async Task CreateLinksAsync(Graph graph)
 {
-    // HasDetails: DemoItem → DemoItemDetails
-    foreach (var item in SeedData.GetDemoItems())
+    // HasSideEffect: Medicine → SideEffect
+    foreach (var item in SeedData.GetMedicines())
     {
-        var from = Node.FromKey(nameof(Nodes.DemoItem), item.Id.ToString());
-        if (!string.IsNullOrEmpty(item.HasDetails))
-            graph.Link(from, Node.FromKey(nameof(Nodes.DemoItemDetails), item.HasDetails.ToString()), Edges.HasDetails);
+        var from = Node.FromKey(nameof(Nodes.Medicine), item.Id.ToString());
+        foreach (var toId in item.HasSideEffect)
+            graph.Link(from, Node.FromKey(nameof(Nodes.SideEffect), toId.ToString()), Edges.HasSideEffect);
+    }
+
+    // HasIndication: Medicine → Indication
+    foreach (var item in SeedData.GetMedicines())
+    {
+        var from = Node.FromKey(nameof(Nodes.Medicine), item.Id.ToString());
+        foreach (var toId in item.HasIndication)
+            graph.Link(from, Node.FromKey(nameof(Nodes.Indication), toId.ToString()), Edges.HasIndication);
+    }
+
+    // HasSubstitute: Medicine → Medicine
+    foreach (var item in SeedData.GetMedicines())
+    {
+        var from = Node.FromKey(nameof(Nodes.Medicine), item.Id.ToString());
+        foreach (var toId in item.HasSubstitute)
+            graph.Link(from, Node.FromKey(nameof(Nodes.Medicine), toId.ToString()), Edges.HasSubstitute);
     }
 
     await graph.CommitPendingAsync();

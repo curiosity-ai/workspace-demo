@@ -5,6 +5,8 @@ namespace McpDemo.FrontEnd
 
     public static class E
     {
-        public const string HasDetails = nameof(HasDetails);
+        public const string HasSideEffect = nameof(HasSideEffect);
+        public const string HasIndication = nameof(HasIndication);
+        public const string HasSubstitute = nameof(HasSubstitute);
     }
 }

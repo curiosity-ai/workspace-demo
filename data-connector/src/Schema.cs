@@ -9,6 +9,8 @@ public static partial class Schema
 
     public static class Edges
     {
-        public const string HasDetails = nameof(HasDetails);
+        public const string HasSideEffect = nameof(HasSideEffect);
+        public const string HasIndication = nameof(HasIndication);
+        public const string HasSubstitute = nameof(HasSubstitute);
     }
 }

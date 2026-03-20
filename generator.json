@@ -1,40 +1,57 @@
 {
   "projectName": "McpDemo",
-  "workspaceName": "Curiosity Init Starter",
+  "workspaceName": "Medicine Explorer",
   "nodes": [
     {
-      "name": "DemoItem",
+      "name": "Medicine",
       "keyField": "Id",
-      "overwrite": true,
+      "overwrite": false,
       "generatePreview": true,
-      "displayName": "Demo Item",
+      "displayName": "Medicine",
       "color": "#2d7dd2",
       "icon": "Document",
       "sidebar": true,
       "properties": [
-        { "name": "Title",       "type": "string" },
-        { "name": "Description", "type": "string" },
-        { "name": "Category",    "type": "string" }
+        { "name": "Name",             "type": "string" },
+        { "name": "ChemicalClass",    "type": "string" },
+        { "name": "HabitForming",     "type": "string" },
+        { "name": "TherapeuticClass", "type": "string" },
+        { "name": "ActionClass",      "type": "string" }
       ]
     },
     {
-      "name": "DemoItemDetails",
+      "name": "SideEffect",
       "keyField": "Id",
-      "overwrite": true,
-      "displayName": "Demo Item Details",
+      "overwrite": false,
+      "generatePreview": true,
+      "displayName": "Side Effect",
       "color": "#e84855",
-      "icon": "ObjFile",
+      "icon": "TriangleWarning",
+      "sidebar": true,
       "properties": [
-        { "name": "Title",       "type": "string" },
-        { "name": "Description", "type": "string" },
-        { "name": "FullText",    "type": "string" }
+        { "name": "Name", "type": "string" }
+      ]
+    },
+    {
+      "name": "Indication",
+      "keyField": "Id",
+      "overwrite": false,
+      "generatePreview": true,
+      "displayName": "Indication",
+      "color": "#3bb273",
+      "icon": "Layers",
+      "sidebar": true,
+      "properties": [
+        { "name": "Name", "type": "string" }
       ]
     }
   ],
   "edges": [
-    { "fromNode": "DemoItem", "toNode": "DemoItemDetails", "name": "HasDetails", "hasMany": false }
+    { "fromNode": "Medicine", "toNode": "SideEffect", "name": "HasSideEffect", "hasMany": true },
+    { "fromNode": "Medicine", "toNode": "Indication",  "name": "HasIndication",  "hasMany": true },
+    { "fromNode": "Medicine", "toNode": "Medicine",    "name": "HasSubstitute",  "hasMany": true }
   ],
   "frontEnd": {
-    "primaryNode": "DemoItem"
+    "primaryNode": "Medicine"
   }
 }

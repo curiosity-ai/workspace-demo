@@ -12,21 +12,19 @@ using Node = Mosaik.Schema.Node;
 
 namespace McpDemo.FrontEnd
 {
-    public class DemoItemRenderer : INodeRenderer, INodeTableRenderer
+    public class SideEffectRenderer : INodeRenderer, INodeTableRenderer
     {
-        public string NodeType    => N.DemoItem.Type;
-        public string DisplayName => "Demo Item";
-        public string LabelField  => N.DemoItem.Id;
-        public string Color       => "#2d7dd2";
-        public UIcons Icon        => UIcons.Document;
+        public string NodeType    => N.SideEffect.Type;
+        public string DisplayName => "Side Effect";
+        public string LabelField  => N.SideEffect.Name;
+        public string Color       => "#e84855";
+        public UIcons Icon        => UIcons.TriangleWarning;
 
-        public string[] TableColumns => new[] { "Title", "Description", "Category" };
+        public string[] TableColumns => new[] { "Name" };
 
         public void FillTableRow(Node node, Dictionary<string, IComponent> columns)
         {
-            columns["Title"] = TextBlock(node.GetString(N.DemoItem.Title)).SemiBold();
-            columns["Description"] = TextBlock(node.GetString(N.DemoItem.Description));
-            columns["Category"] = TextBlock(node.GetString(N.DemoItem.Category));
+            columns["Name"] = TextBlock(node.GetString(N.SideEffect.Name)).SemiBold();
         }
 
         public CardContent CompactView(Node node)
@@ -48,29 +46,15 @@ namespace McpDemo.FrontEnd
         {
             return Pivot().S()
                 .Pivot("overview", PivotTitle("Overview"), () => RenderOverview(node))
-                .Pivot("has-details", PivotTitle("Has Details"), () => RenderHasDetails(node))
                 .Pivot("graph", PivotTitle("Graph"), () => RenderGraph(node));
         }
 
         private IComponent RenderOverview(Node node)
         {
             return VStack().S().Children(
-                Label("Title").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItem.Title))),
-                Label("Description").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItem.Description))),
-                Label("Category").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItem.Category)))
+                Label("Name").WS().Inline().AutoWidth()
+                    .SetContent(TextBlock(node.GetString(N.SideEffect.Name)))
             );
-        }
-
-        private IComponent RenderHasDetails(Node node)
-        {
-            return Neighbors(
-                () => Mosaik.API.Query.StartAt(node.UID).Out(N.DemoItemDetails.Type, E.HasDetails).TakeAll().GetUIDsAsync(),
-                new[] { N.DemoItemDetails.Type },
-                showSearchBox: true,
-                facetDisplay: FacetDisplayOptions.Visible).S();
         }
 
         private IComponent RenderGraph(Node node)

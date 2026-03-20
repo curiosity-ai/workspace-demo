@@ -10,10 +10,11 @@ namespace McpDemo.FrontEnd
         private static void Main()
         {
             Admin.LazyLoad();
-            App.Name = "Curiosity Init Starter";
+            App.Name = "Medicine Explorer";
 
-            Router.Register("#/demo-items", state => App.ShowDefault(new DemoItemsView(state)));
-            Router.Register("#/demo-item-detailses", state => App.ShowDefault(new DemoItemDetailsesView(state)));
+            Router.Register("#/medicines", state => App.ShowDefault(new MedicinesView(state)));
+            Router.Register("#/side-effects", state => App.ShowDefault(new SideEffectsView(state)));
+            Router.Register("#/indications", state => App.ShowDefault(new IndicationsView(state)));
 
             App.Initialize(Configure, OnLoad);
         }
@@ -28,10 +29,20 @@ namespace McpDemo.FrontEnd
                 {
                     case App.Sidebar.Mode.Default:
                     {
-                        var demoItem = new SidebarButton("demo-item", UIcons.Document, "Demo Items")
-                            .OnClick(() => Router.Navigate("#/demo-items"));
-                        tracker.Add(() => demoItem.IsSelected = window.location.hash.Contains("#/demo-items"));
-                        sidebar.AddContent(demoItem);
+                        var medicine = new SidebarButton("medicine", UIcons.Document, "Medicines")
+                            .OnClick(() => Router.Navigate("#/medicines"));
+                        tracker.Add(() => medicine.IsSelected = window.location.hash.Contains("#/medicines"));
+                        sidebar.AddContent(medicine);
+
+                        var sideEffect = new SidebarButton("side-effect", UIcons.TriangleWarning, "Side Effects")
+                            .OnClick(() => Router.Navigate("#/side-effects"));
+                        tracker.Add(() => sideEffect.IsSelected = window.location.hash.Contains("#/side-effects"));
+                        sidebar.AddContent(sideEffect);
+
+                        var indication = new SidebarButton("indication", UIcons.Layers, "Indications")
+                            .OnClick(() => Router.Navigate("#/indications"));
+                        tracker.Add(() => indication.IsSelected = window.location.hash.Contains("#/indications"));
+                        sidebar.AddContent(indication);
 
                         break;
                     }

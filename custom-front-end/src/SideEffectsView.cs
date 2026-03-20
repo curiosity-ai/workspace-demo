@@ -5,13 +5,13 @@ using static H5.Core.dom;
 
 namespace McpDemo.FrontEnd
 {
-    internal class DemoItemDetailsesView : IComponent
+    internal class SideEffectsView : IComponent
     {
         private readonly IComponent _container;
 
-        public DemoItemDetailsesView(Parameters state)
+        public SideEffectsView(Parameters state)
         {
-            _container = HubStack(HubTitle("Demo Item Detailses", "#/demo-item-detailses"), DefaultRoutes.Home)
+            _container = HubStack(HubTitle("Side Effects", "#/side-effects"), DefaultRoutes.Home)
                 .Section(CreateView().S(), grow: true);
         }
 
@@ -19,7 +19,7 @@ namespace McpDemo.FrontEnd
         {
             return SearchArea()
                 .WithFacets()
-                .OnSearch(s => s.SetBeforeTypesFacet(N.DemoItemDetails.Type))
+                .OnSearch(s => s.SetBeforeTypesFacet(N.SideEffect.Type))
                 .Renderer(r => r.Table())
                 .S();
         }

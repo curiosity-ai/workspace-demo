@@ -5,13 +5,13 @@ using static H5.Core.dom;
 
 namespace McpDemo.FrontEnd
 {
-    internal class DemoItemsView : IComponent
+    internal class IndicationsView : IComponent
     {
         private readonly IComponent _container;
 
-        public DemoItemsView(Parameters state)
+        public IndicationsView(Parameters state)
         {
-            _container = HubStack(HubTitle("Demo Items", "#/demo-items"), DefaultRoutes.Home)
+            _container = HubStack(HubTitle("Indications", "#/indications"), DefaultRoutes.Home)
                 .Section(CreateView().S(), grow: true);
         }
 
@@ -19,7 +19,7 @@ namespace McpDemo.FrontEnd
         {
             return SearchArea()
                 .WithFacets()
-                .OnSearch(s => s.SetBeforeTypesFacet(N.DemoItem.Type))
+                .OnSearch(s => s.SetBeforeTypesFacet(N.Indication.Type))
                 .Renderer(r => r.Table())
                 .S();
         }

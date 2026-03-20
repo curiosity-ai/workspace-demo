@@ -12,21 +12,19 @@ using Node = Mosaik.Schema.Node;
 
 namespace McpDemo.FrontEnd
 {
-    public class DemoItemDetailsRenderer : INodeRenderer, INodeTableRenderer
+    public class IndicationRenderer : INodeRenderer, INodeTableRenderer
     {
-        public string NodeType    => N.DemoItemDetails.Type;
-        public string DisplayName => "Demo Item Details";
-        public string LabelField  => N.DemoItemDetails.Id;
-        public string Color       => "#e84855";
-        public UIcons Icon        => UIcons.ObjFile;
+        public string NodeType    => N.Indication.Type;
+        public string DisplayName => "Indication";
+        public string LabelField  => N.Indication.Name;
+        public string Color       => "#3bb273";
+        public UIcons Icon        => UIcons.Layers;
 
-        public string[] TableColumns => new[] { "Title", "Description", "FullText" };
+        public string[] TableColumns => new[] { "Name" };
 
         public void FillTableRow(Node node, Dictionary<string, IComponent> columns)
         {
-            columns["Title"] = TextBlock(node.GetString(N.DemoItemDetails.Title)).SemiBold();
-            columns["Description"] = TextBlock(node.GetString(N.DemoItemDetails.Description));
-            columns["FullText"] = TextBlock(node.GetString(N.DemoItemDetails.FullText));
+            columns["Name"] = TextBlock(node.GetString(N.Indication.Name)).SemiBold();
         }
 
         public CardContent CompactView(Node node)
@@ -54,12 +52,8 @@ namespace McpDemo.FrontEnd
         private IComponent RenderOverview(Node node)
         {
             return VStack().S().Children(
-                Label("Title").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItemDetails.Title))),
-                Label("Description").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItemDetails.Description))),
-                Label("Full Text").WS().Inline().AutoWidth()
-                    .SetContent(TextBlock(node.GetString(N.DemoItemDetails.FullText)))
+                Label("Name").WS().Inline().AutoWidth()
+                    .SetContent(TextBlock(node.GetString(N.Indication.Name)))
             );
         }
 
