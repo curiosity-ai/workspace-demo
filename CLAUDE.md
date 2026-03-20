@@ -15,6 +15,18 @@ The workspace itself runs as a Docker container (Docker image: `curiosityai/curi
 
 The project supports **macOS**, **Linux**, and **Windows**. All shell scripts have both `.sh` (bash) and `.ps1` (PowerShell) variants.
 
+## UIcons — Icon Names
+
+**Never guess UIcons values.** The h5/Tesserae compiler will fail with a hard error if an icon name does not exist in the enum.
+
+The full list of **4,906 valid names** is in `docs/UIcons.txt` (one per line, alphabetically sorted).
+
+Before picking any icon, search it:
+```bash
+grep -i "your-keyword" docs/UIcons.txt
+```
+Pick an exact match from the output. Safe fallbacks that always exist: `Document`, `ObjFile`, `Layers`, `TriangleWarning`.
+
 ## Commands
 
 ### Full deploy (recommended)
