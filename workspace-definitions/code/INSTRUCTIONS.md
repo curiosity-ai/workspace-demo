@@ -36,6 +36,7 @@ workspace-definitions/code/
 │   ├── hello.cs               #   minimal example
 │   ├── search-medicines.cs    #   paginated full-text search
 │   ├── medicine-related.cs    #   graph traversal (side effects / indications / substitutes)
+│   ├── medicine-similar.cs    #   Similarity Engine — "more like this" (fused signals)
 │   └── stats.cs               #   READ-ONLY: serves the precomputed snapshot
 ├── scheduled-tasks/           # Cron jobs    → Management → Scheduled Tasks
 │   └── refresh-stats.cs       #   precomputes the snapshot stats.cs reads

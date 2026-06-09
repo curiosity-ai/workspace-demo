@@ -146,7 +146,7 @@ Scripts in `workspace-definitions/code/` are uploaded to the workspace runtime.
 **Run the data connector first** so the `N`/`E` schema constants the scripts
 reference exist:
 
-- **`endpoints/`** — REST endpoints with `[endpoint: ...]` headers (e.g. `hello.cs`, `search-medicines.cs`, `medicine-related.cs`, `stats.cs`).
+- **`endpoints/`** — REST endpoints with `[endpoint: ...]` headers (e.g. `hello.cs`, `search-medicines.cs`, `medicine-related.cs`, `medicine-similar.cs` (Similarity Engine), `stats.cs`).
 - **`scheduled-tasks/`** — cron jobs with `[task: ...]` headers (e.g. `refresh-stats.cs`, which precomputes the snapshot `stats.cs` serves — the cache-stampede-free pattern).
 - **`chat-ai-tools/`** — ChatAI tools with `[tools: ...]` headers (e.g. `find-medicines.cs`).
 

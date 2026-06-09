@@ -173,6 +173,58 @@ return Q().StartAtSimilarText(query, nodeTypes: new[] { N.Medicine.Type }, count
           .EmitWithScores();
 ```
 
+### The Similarity Engine — multi-signal "more like this"
+
+`StartAtSimilarText` is a single embedding lookup. The **Similarity Engine**
+([docs](https://docs.curiosity.ai/workspace-build/similarity-and-vector-search/similarity-engine))
+goes further: it fuses *several* heterogeneous signals — text embeddings **plus**
+graph traversals (shared neighbours, declared relationships) — into one ranked
+list. Use it for "find items like *this node*" (item-to-item), as opposed to
+"find items matching this *text*".
+
+```csharp
+var result = await Q()
+    .StartAt(seedUID)                                   // ctx.Subjects = the seed(s)
+    .ToSimilarity(o => o.MaxCandidates(200).MaxCandidatesPerSignal(100))
+
+    // A vector signal (needs AI Search on the field; empty if not enabled):
+    .AddSignal("SimilarName", s => s.Weight(1.0f).Limit(100).From(ctx => ctx.Graph.Query()
+        .StartAtSimilarText(seedName, nodeTypes: new[] { N.Medicine.Type }, count: 100)
+        .Except(ctx.Subjects).AsUIDEnumerable()))
+
+    // A graph signal — medicines that share a side effect with the seed:
+    .AddSignal("SharedSideEffects", s => s.Weight(0.7f).From(ctx => ctx.Graph.Query()
+        .StartAt(ctx.Subjects).Out(N.SideEffect.Type, E.HasSideEffect).Out(N.Medicine.Type, E.HasSideEffect)
+        .Except(ctx.Graph.Query().StartAt(ctx.Subjects)).AsUIDEnumerable()))
+
+    .Fuse(f => f.UsingReciprocalRankFusion(o => o.RankOffset(60)))   // or .UsingMaxScore() / .UsingMergedScores((a,b)=>…)
+
+    .AddRule("ClassFilter", r =>                                     // optional post-fusion rules
+    {
+        r.Enabled(!string.IsNullOrEmpty(klass));
+        r.Filter((ctx, cands) => ctx.Graph.Query().StartAt(cands)
+            .Where(n => n.GetString(N.Medicine.TherapeuticClass) == klass).AsUIDEnumerable());
+    })
+    .ExecuteAsync(CancellationToken);
+
+// result is a SimilarityResult:
+//   result.Scores  : Dictionary<UID128, float>  — the final fused ranking
+//   result.Signals : per-signal breakdown (when EnableExplanations(true) is set)
+return result.Scores.OrderByDescending(kv => kv.Value).Take(25).ToList();
+```
+
+API pieces:
+- `.ToSimilarity(o => o.MaxCandidates(n).MaxCandidatesPerSignal(n).EnableExplanations(b).TrackProgress(p => …))`
+- `.AddSignal(name, s => s.Describe(…).Weight(f).Limit(n).From(ctx => IEnumerable<UID128>) | .FromAsync(async ctx => …))`
+  — `ctx.Subjects` is the seed `UID128[]`; `ctx.Graph.Query()` builds the signal's query.
+- `.Fuse(f => f.UsingReciprocalRankFusion(o => o.RankOffset(k)) | .UsingMaxScore() | .UsingMergedScores((a,b) => …))`
+- `.AddRule(name, r => r.Filter((ctx, cands) => keepUIDs) | .BoostByRank(ctx => rankedUIDs, weight, topK, contributesAs) | .TransformFusedScore((ctx, uid, score) => newScore))`, gated with `r.Enabled(bool)`.
+- `.ExecuteAsync(ct)` → `SimilarityResult { Dictionary<UID128,float> Scores; Dictionary<string,Dictionary<UID128,float>> Signals; … }`.
+
+Graceful degradation: a vector signal whose index isn't enabled just returns
+nothing, and the graph signals still rank results. Live example:
+`workspace-definitions/code/endpoints/medicine-similar.cs`.
+
 ## 8. Writing edges in bulk: `.Tx()`
 
 Read-then-link in one transaction. Useful for inferring edges after ingestion

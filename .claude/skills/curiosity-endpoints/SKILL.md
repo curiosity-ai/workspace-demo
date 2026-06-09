@@ -129,6 +129,12 @@ var request = Body.FromJson<SimilarRequest>();
 return Q().StartAtSimilarText(request.Query, nodeTypes: new[] { N.Medicine.Type }, count: 50).EmitWithScores();
 ```
 
+**"More like this" (the Similarity Engine)** — rank items similar to a given
+*node* by fusing a vector signal with graph signals:
+`Q().StartAt(seedUID).ToSimilarity(o => …).AddSignal(…).Fuse(…).AddRule(…).ExecuteAsync(CancellationToken)`,
+then map `result.Scores`. Full API in the `curiosity-graph-queries` skill; live
+example in `workspace-definitions/code/endpoints/medicine-similar.cs`.
+
 **Call the LLM** (configure an AI provider / API token first):
 ```csharp
 var prompts = new List<ChatMessage>

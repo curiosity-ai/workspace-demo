@@ -30,6 +30,11 @@ Enable AI Search for semantic similarity queries (e.g. `Q().StartAtSimilarText(.
 2. Enable on the same node types and fields as FTS (at minimum `Medicine.Name`).
 3. Ensure an AI provider is configured (see workspace AI settings / `OPENAI_API_KEY`).
 
+The `medicines/similar` endpoint (the [Similarity Engine](https://docs.curiosity.ai/workspace-build/similarity-and-vector-search/similarity-engine))
+uses this embedding index on `Medicine.Name` as its vector signal. Without AI
+Search enabled, that signal is simply empty and the endpoint still ranks results
+from its graph signals (shared side effects / indications / substitutes).
+
 ## Facets and Filters
 
 The front-end's `SearchArea().WithFacets()` automatically picks up:
