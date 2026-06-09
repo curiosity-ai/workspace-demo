@@ -8,12 +8,33 @@ This is a starter template for building a **Curiosity Workspace** application. I
 
 - **`data-connector/`** — .NET 10 console app using `Curiosity.Library` that pushes schema + data into the workspace graph database
 - **`custom-front-end/`** — C# SPA compiled to JavaScript via the `h5` compiler (targets netstandard2.0, C# 7.2)
-- **`workspace-definitions/`** — C# script files (`.cs`) for endpoints and ChatAI tools, uploaded to and executed inside the workspace runtime
+- **`workspace-definitions/`** — C# script files (`.cs`) for endpoints, scheduled tasks, and ChatAI tools, uploaded to and executed inside the workspace runtime
 - **`generator/`** — Code generator that reads `generator.json` and produces boilerplate for all components
 
 The workspace itself runs as a Docker container (Docker image: `curiosityai/curiosity`). On Windows, it can also be installed natively via the Curiosity website installer.
 
 The project supports **macOS**, **Linux**, and **Windows**. All shell scripts have both `.sh` (bash) and `.ps1` (PowerShell) variants.
+
+## AI Skills (use these first)
+
+Deep, per-surface references for building this workspace live in
+[`.claude/skills/`](.claude/skills/). Claude Code loads the relevant one
+automatically when a task matches its description; you can also open them directly.
+When the task touches one of these areas, **lean on the matching skill** rather
+than re-deriving the platform's conventions:
+
+| Skill | Use it for |
+|---|---|
+| `curiosity-data-connector` | Ingesting data into the graph with `Curiosity.Library` (`data-connector/`). |
+| `curiosity-frontend` | The h5/Tesserae/Mosaik SPA — renderers, views, components (`custom-front-end/`). |
+| `curiosity-endpoints` | REST business logic (`workspace-definitions/code/endpoints/`). |
+| `curiosity-scheduled-tasks` | Cron jobs + the precompute→snapshot→read pattern (`workspace-definitions/code/scheduled-tasks/`). |
+| `curiosity-chat-ai-tools` | Tools the in-product LLM can call (`workspace-definitions/code/chat-ai-tools/`). |
+| `curiosity-graph-queries` | The `Q()` Query Interface used by all of the above. |
+
+Runnable counterparts to the skills live in [`recipes/`](recipes/) — `connectors/`
+(CSV/JSON/REST/SQL) and `frontend/` (a 10-recipe h5 gallery). See
+`.claude/skills/README.md` for the map.
 
 ## UIcons — Icon Names
 
@@ -89,13 +110,13 @@ Per-node schema files in `data-connector/src/nodes/` define the graph data model
 
 ```csharp
 [Node]
-public class DemoItem {
+public class Medicine {
     [Key] public string Id { get; set; }
-    [Property] public string Title { get; set; }
+    [Property] public string Name { get; set; }
 }
 ```
 
-`Program.cs` connects via `Graph.Connect(url, token, connectorName)`, registers schemas, adds nodes, creates links, and commits.
+`Program.cs` connects via `Graph.Connect(url, token, connectorName)`, registers schemas, adds nodes, creates links, and commits. See the `curiosity-data-connector` skill for the full pattern.
 
 ### Front-End
 
@@ -121,12 +142,17 @@ Views implement `IComponent`. Renderers implement `INodeRenderer` + `INodeTableR
 
 ### Workspace Definitions
 
-Scripts in `workspace-definitions/` are uploaded to the workspace runtime:
+Scripts in `workspace-definitions/code/` are uploaded to the workspace runtime.
+**Run the data connector first** so the `N`/`E` schema constants the scripts
+reference exist:
 
-- **`code/endpoints/`** — REST endpoints with `[endpoint: ...]` header attributes
-- **`code/chat-ai-tools/`** — ChatAI tools with `[tools: ...]` header attributes
+- **`endpoints/`** — REST endpoints with `[endpoint: ...]` headers (e.g. `hello.cs`, `search-medicines.cs`, `medicine-related.cs`, `medicine-similar.cs` (Similarity Engine), `stats.cs`).
+- **`scheduled-tasks/`** — cron jobs with `[task: ...]` headers (e.g. `refresh-stats.cs`, which precomputes the snapshot `stats.cs` serves — the cache-stampede-free pattern).
+- **`chat-ai-tools/`** — ChatAI tools with `[tools: ...]` headers (e.g. `find-medicines.cs`).
 
-Global scope in endpoints: `Graph`, `Q()`, `Body`, `CurrentUser`, `CancellationToken`, `Logger`, `ChatAI`.
+Global scope in endpoints/tasks includes: `Graph`, `Q()`, `Body`, `Header`, `CurrentUser`, `CancellationToken`, `Logger`, `ChatAI`, `RunEndpoint<T>(...)`, `LogAsync(...)`. ChatAI tools instead take a `ToolScope scope`. See the `curiosity-endpoints`, `curiosity-scheduled-tasks`, and `curiosity-chat-ai-tools` skills, plus `workspace-definitions/code/INSTRUCTIONS.md`.
+
+Scheduled-task and ChatAI-tool files require a stable, round-tripping `UID128` in their header — mint one with `dotnet run --project Other/FindHardcodedUID -- <prefix>` (in the Curiosity Workspace / Mosaik repo); not every 22-char string is valid.
 
 ### Generator
 
