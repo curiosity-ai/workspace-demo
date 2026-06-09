@@ -14,14 +14,16 @@ generator.json          <- describe your data model here
         |
         |-- data-connector/       .NET 10 console app - schema + data ingestion
         |-- custom-front-end/     C# -> JS (h5 compiler) - SPA with views + renderers
-        +-- workspace-definitions/  endpoints + ChatAI tools - uploaded to workspace runtime
+        +-- workspace-definitions/  endpoints + scheduled tasks + ChatAI tools - uploaded to workspace runtime
 ```
 
 | Component | What it does |
 |---|---|
 | **data-connector/** | Defines the graph schema (`[Node]`, `[Key]`, `[Property]`), creates nodes and edges |
 | **custom-front-end/** | Search views, node renderers with tabs (overview, relationships, graph), sidebar navigation |
-| **workspace-definitions/** | REST endpoints (`code/endpoints/`) and ChatAI tools (`code/chat-ai-tools/`) that run inside the workspace |
+| **workspace-definitions/** | REST endpoints (`code/endpoints/`), scheduled tasks (`code/scheduled-tasks/`), and ChatAI tools (`code/chat-ai-tools/`) that run inside the workspace |
+| **.claude/skills/** | AI skills that teach coding agents how to build each part of the workspace |
+| **recipes/** | Standalone, runnable connector and front-end learning samples |
 | **generator/** | Code generator that reads `generator.json` and produces schema, seed, views, and renderers |
 | **workspace-cleaner/** | Utility to delete all domain nodes (useful when re-ingesting from scratch) |
 
@@ -116,8 +118,9 @@ This single script:
 ### 4. Configure search (in workspace UI)
 
 Open the workspace admin UI and enable Full-Text Search on:
-- **DemoItem**: Title, Description, Category
-- **DemoItemDetails**: Title, Description
+- **Medicine**: Name, ChemicalClass, TherapeuticClass, ActionClass
+- **SideEffect**: Name
+- **Indication**: Name
 
 For AI-powered search, also enable AI Search (vector) on the same fields.
 
@@ -127,7 +130,7 @@ See [`search-configuration/INSTRUCTIONS.md`](search-configuration/INSTRUCTIONS.m
 
 Navigate to `http://localhost:8080`. You should see:
 - **Home**: Search across all data
-- **Sidebar**: Quick link to Demo Items
+- **Sidebar**: Quick links to Medicines, Side Effects, and Indications
 - **Node renderers**: Click any result to see tabs (Overview, relationships, Graph)
 
 ---
@@ -211,6 +214,30 @@ See [`docs/GENERATOR-INPUTS.md`](docs/GENERATOR-INPUTS.md) for the full config r
 
 ---
 
+## AI Skills
+
+This starter ships with **AI skills** in [`.claude/skills/`](.claude/skills/) — focused references that teach AI coding agents (Claude Code and compatible tools) how to build each part of a Curiosity Workspace. Ask an agent to "add an endpoint that returns a medicine's side effects" or "render the Indication node type" and it loads the matching skill automatically.
+
+| Skill | Covers |
+|---|---|
+| `curiosity-data-connector` | Ingesting data into the graph with `Curiosity.Library` |
+| `curiosity-frontend` | The h5/Tesserae/Mosaik front-end (renderers, views, components) |
+| `curiosity-endpoints` | REST business logic that runs inside the workspace |
+| `curiosity-scheduled-tasks` | Cron jobs + the precompute→snapshot→read pattern |
+| `curiosity-chat-ai-tools` | Tools the in-product LLM can call |
+| `curiosity-graph-queries` | The `Q()` Query Interface used by all of the above |
+
+See [`.claude/skills/README.md`](.claude/skills/README.md) for the full map.
+
+## Recipes
+
+[`recipes/`](recipes/) holds standalone, runnable learning samples — independent of the Medicine Explorer app, each pairing with a skill above:
+
+- **`recipes/connectors/`** — one-source-format data connectors: `CsvSample`, `JsonSample`, `RestApiSample`, `SqlSample`.
+- **`recipes/frontend/`** — a 10-recipe h5/Tesserae gallery (HelloWorld, SearchArea, Pivot, custom node renderer, NeighborsGraph, dashboard, custom chat, sidebar, user preferences).
+
+See [`recipes/README.md`](recipes/README.md) for how to run each.
+
 ## Project Structure
 
 ```
@@ -234,7 +261,10 @@ McpDemo/
 ├── workspace-definitions/          # Workspace runtime scripts
 │   └── code/
 │       ├── endpoints/              # REST endpoints
+│       ├── scheduled-tasks/        # Cron jobs (precompute snapshots)
 │       └── chat-ai-tools/          # ChatAI tools
+├── .claude/skills/                 # AI skills for coding agents (6 skills + index)
+├── recipes/                        # Standalone connector + front-end learning samples
 ├── workspace-cleaner/              # Delete all domain nodes
 ├── scripts/                        # Shell + PowerShell scripts for setup/deploy
 ├── docs/                           # Additional documentation

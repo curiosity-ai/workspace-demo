@@ -35,6 +35,7 @@ static async Task CreateSchemasAsync(Graph graph)
     await graph.CreateNodeSchemaAsync<Nodes.Medicine>();
     await graph.CreateNodeSchemaAsync<Nodes.SideEffect>();
     await graph.CreateNodeSchemaAsync<Nodes.Indication>();
+    await graph.CreateNodeSchemaAsync<Nodes.StatsSnapshot>();
     await graph.CreateEdgeSchemaAsync(typeof(Edges));
 }
 

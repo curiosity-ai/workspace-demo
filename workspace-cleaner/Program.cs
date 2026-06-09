@@ -20,11 +20,15 @@ if (string.IsNullOrWhiteSpace(apiToken) || apiToken == "replace-with-api-token")
 Console.WriteLine($"Connecting to {workspaceUrl} ...");
 using var graph = Graph.Connect(workspaceUrl, apiToken, connectorName);
 
-// Update this array when you change the schema in generator.json
+// Update this array when you change the schema in generator.json.
+// These are the Medicine Explorer domain node types. StatsSnapshot (the computed
+// cache written by the Refresh Stats scheduled task) is intentionally left out —
+// it is regenerated automatically and is not domain data.
 string[] nodeTypes =
 [
-    "DemoItem",
-    "DemoItemDetails",
+    "Medicine",
+    "SideEffect",
+    "Indication",
 ];
 
 long totalDeleted = 0;

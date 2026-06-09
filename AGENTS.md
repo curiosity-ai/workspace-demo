@@ -2,6 +2,13 @@
 
 This guide provides the essential information for developing and deploying a Curiosity Workspace. It covers setting up the environment, ingesting data, configuring NLP and search, and building custom endpoints and front-ends.
 
+> **AI skills (deep references):** Per-surface guides for AI coding agents live in
+> [`.claude/skills/`](.claude/skills/) — `curiosity-data-connector`,
+> `curiosity-frontend`, `curiosity-endpoints`, `curiosity-scheduled-tasks`,
+> `curiosity-chat-ai-tools`, and `curiosity-graph-queries` — with runnable samples
+> in [`recipes/`](recipes/) (`connectors/` and `frontend/`). This guide is the
+> orientation; the skills are the detailed reference for each surface.
+
 ## 🛠️ Prerequisites
 
 Before you begin, ensure you have the following tools installed:
@@ -133,6 +140,19 @@ The following objects and methods are available in the endpoint's global scope:
 *   `CancellationToken`: For handling request cancellation.
 *   `Logger`: For writing to system logs.
 *   `ChatAI`: Access to LLM completion and tools.
+
+The same scope is available to scheduled tasks; ChatAI tools instead receive a `ToolScope scope`. The full endpoint scope and worked patterns (pagination, full-text search, similarity, LLM, custom chat) are in the `curiosity-endpoints` skill.
+
+---
+
+## ⏰ Scheduled Tasks & 🤖 ChatAI Tools
+
+Two more in-workspace code surfaces, uploaded the same way as endpoints (under `workspace-definitions/code/`):
+
+*   **Scheduled Tasks** (`code/scheduled-tasks/`, `[task: ...]` headers): run on a cron with the same graph/LLM scope as endpoints. The canonical use is precomputing heavy aggregates into a snapshot node that a read-only endpoint then serves instantly (no cache stampede). See the `curiosity-scheduled-tasks` skill and the `refresh-stats.cs` + `stats.cs` example.
+*   **ChatAI Tools** (`code/chat-ai-tools/`, `[tools: ...]` headers): functions the in-product LLM can call during a chat, reading the graph via a `ToolScope` and returning JSON. See the `curiosity-chat-ai-tools` skill and the `find-medicines.cs` example.
+
+Scheduled-task and ChatAI-tool headers need a stable, round-tripping `UID128`; mint one with `dotnet run --project Other/FindHardcodedUID -- <prefix>` in the Curiosity Workspace / Mosaik repo.
 
 ---
 

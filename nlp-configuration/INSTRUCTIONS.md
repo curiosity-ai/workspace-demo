@@ -14,8 +14,9 @@ Enable NLP if you want:
 2. Go to **Management** → **Languages** and enable **English**.
 3. Go to **Management** → **NLP Pipelines** → create a new **Data Parsing** pipeline.
 4. Assign the pipeline to text fields you want to parse:
-   - DemoItem → Title, Description
-   - DemoItemDetails → Description, FullText
+   - Medicine → Name
+   - SideEffect → Name
+   - Indication → Name
 5. Optionally create **Spotter Models**:
    - **Node-based spotters**: automatically spot entity names from graph data.
    - **Pattern spotters**: use regex patterns for structured data.

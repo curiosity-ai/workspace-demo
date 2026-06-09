@@ -1,6 +1,6 @@
 services:
   workspace:
-    image: curiosityai/curiosity:nightly
+    image: curiosityai/curiosity:${CURIOSITY_VERSION:-nightly}
     container_name: curiosity-workspace-${WORKSPACE_INSTANCE:-init}
     platform: ${CURIOSITY_WORKSPACE_PLATFORM:-linux/amd64}
     ports:
