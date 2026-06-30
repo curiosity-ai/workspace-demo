@@ -55,7 +55,7 @@ services:
         condition: service_healthy
     profiles:
       - upload-front-end
-    command: ["bash", "scripts/upload-front-end.sh"]
+    command: ["dotnet", "run", "--project", "cli/McpDemo.Cli.csproj", "--", "upload-front-end"]
 
   upload-endpoints:
     build:
@@ -75,4 +75,4 @@ services:
         condition: service_healthy
     profiles:
       - upload-endpoints
-    command: ["bash", "scripts/upload-endpoints.sh"]
+    command: ["dotnet", "run", "--project", "cli/McpDemo.Cli.csproj", "--", "upload-endpoints"]

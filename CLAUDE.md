@@ -13,7 +13,7 @@ This is a starter template for building a **Curiosity Workspace** application. I
 
 The workspace itself runs as a Docker container (Docker image: `curiosityai/curiosity`). On Windows, it can also be installed natively via the Curiosity website installer.
 
-The project supports **macOS**, **Linux**, and **Windows**. All shell scripts have both `.sh` (bash) and `.ps1` (PowerShell) variants.
+The project supports **macOS**, **Linux**, and **Windows**. Setup and deploy tasks run through a single cross-platform C# CLI (`cli/McpDemo.Cli.csproj`) — the same `dotnet run ... -- <command>` invocation on every OS.
 
 ## AI Skills (use these first)
 
@@ -53,9 +53,9 @@ Pick an exact match from the output. Safe fallbacks that always exist: `Document
 ### Full deploy (recommended)
 
 ```bash
-docker compose up -d workspace       # start workspace
-cp .env.example .env                 # configure tokens
-./scripts/run-demo.sh                # connector + build + upload everything
+docker compose up -d workspace                              # start workspace
+cp .env.example .env                                        # configure tokens
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo     # connector + build + upload everything
 ```
 
 ### Running components individually
@@ -83,23 +83,29 @@ dotnet run --project workspace-cleaner/McpDemo.WorkspaceCleaner.csproj
 dotnet test generator-tests/Generator.Tests.csproj
 ```
 
-### Scripts
+### CLI (`cli/McpDemo.Cli.csproj`)
 
-| Script | What it does |
+A single cross-platform C# CLI replaces the old shell/PowerShell scripts. Run any
+command via `dotnet run --project cli/McpDemo.Cli.csproj -- <command>`:
+
+| Command | What it does |
 |---|---|
-| `scripts/init-workspace.sh` / `.ps1` | Start local workspace Docker container |
-| `scripts/run-demo.sh` / `.ps1` | Full deploy: connector → build → upload front-end → upload endpoints → upload tools |
-| `scripts/upload-front-end.sh` / `.ps1` | Build + upload front-end and workspace definitions (no data connector) |
-| `scripts/upload-endpoints.sh` / `.ps1` | Upload only workspace definitions (endpoints + ChatAI tools) |
-| `scripts/init-project.sh` / `.ps1` | Rename the project (updates .sln, .csproj, namespaces) |
+| `init-workspace` | Start local workspace Docker container, wait until ready |
+| `run-demo` (alias `deploy`) | Full deploy: connector → build → upload front-end → upload endpoints → upload tools |
+| `upload-front-end` | Build + upload front-end and workspace definitions (no data connector) |
+| `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
+| `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces) |
+| `help` | List all commands |
+
+The CLI loads the repo-root `.env` and the same environment variables the scripts used.
 
 ### Docker Compose
 
 ```bash
-docker compose up -d workspace                                   # start workspace
-docker compose run --rm runner ./scripts/run-demo.sh             # full deploy
-docker compose run --rm --profile upload-front-end upload-front-end   # front-end only
-docker compose run --rm --profile upload-endpoints upload-endpoints   # endpoints only
+docker compose up -d workspace                                                          # start workspace
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo  # full deploy
+docker compose run --rm --profile upload-front-end upload-front-end                     # front-end only
+docker compose run --rm --profile upload-endpoints upload-endpoints                     # endpoints only
 ```
 
 ## Architecture

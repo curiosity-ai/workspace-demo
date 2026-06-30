@@ -76,12 +76,11 @@ To run multiple workspaces simultaneously, create a separate `.env` file per ins
 docker compose --env-file .env.project2 up -d workspace
 ```
 
-Or use the standalone script (without Compose):
+Or use the CLI (without Compose) — same command on every platform:
 
-| OS | Command |
-|---|---|
-| macOS / Linux | `./scripts/init-workspace.sh` |
-| Windows | `.\scripts\init-workspace.ps1` |
+```bash
+dotnet run --project cli/McpDemo.Cli.csproj -- init-workspace
+```
 
 ### 2. Configure tokens
 
@@ -99,17 +98,13 @@ See [`docs/API-KEYS.md`](docs/API-KEYS.md) for detailed instructions.
 
 ### 3. Run the full deploy
 
-**macOS / Linux:**
+Same command on every platform:
+
 ```bash
-./scripts/run-demo.sh
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo
 ```
 
-**Windows (PowerShell):**
-```powershell
-.\scripts\run-demo.ps1
-```
-
-This single script:
+This single command:
 1. Pushes schema and seed data to the workspace graph
 2. Builds the front-end (C# → JavaScript via h5)
 3. Uploads the front-end (if `INTERFACE_UPLOAD_TOKEN` is set)
@@ -144,7 +139,7 @@ If you prefer not to install .NET/h5 locally, use the runner container:
 docker compose up -d workspace
 
 # Run connector + build + upload (after .env is configured)
-docker compose run --rm runner ./scripts/run-demo.sh
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo
 
 # Or just rebuild and upload the front-end
 docker compose run --rm --profile upload-front-end upload-front-end
@@ -155,17 +150,26 @@ docker compose run --rm --profile upload-endpoints upload-endpoints
 
 ---
 
-## Scripts Reference
+## CLI Reference
 
-All scripts are available as both `.sh` (macOS/Linux) and `.ps1` (Windows PowerShell).
+All setup and deploy tasks are subcommands of the cross-platform `McpDemo.Cli`
+project — run them the same way on macOS, Linux, and Windows:
 
-| Script | What it does |
+```bash
+dotnet run --project cli/McpDemo.Cli.csproj -- <command>
+```
+
+| Command | What it does |
 |---|---|
 | `init-workspace` | Starts a local workspace Docker container, waits until ready |
-| `run-demo` | Full deploy: data connector → build front-end → upload front-end → upload workspace definitions |
+| `run-demo` | Full deploy: data connector → build front-end → upload front-end → upload workspace definitions (alias: `deploy`) |
 | `upload-front-end` | Build + upload front-end and workspace definitions only (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
-| `init-project` | Rename the project (updates .sln, .csproj, namespaces) |
+| `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces); prompts if no name given |
+| `help` | List all commands |
+
+The CLI reads the same `.env` and environment variables the old scripts did
+(`CURIOSITY_URL`, `CURIOSITY_API_TOKEN`, `INTERFACE_UPLOAD_TOKEN`, …).
 
 ---
 
@@ -266,7 +270,7 @@ McpDemo/
 ├── .claude/skills/                 # AI skills for coding agents (6 skills + index)
 ├── recipes/                        # Standalone connector + front-end learning samples
 ├── workspace-cleaner/              # Delete all domain nodes
-├── scripts/                        # Shell + PowerShell scripts for setup/deploy
+├── cli/                            # Cross-platform C# CLI for setup/deploy
 ├── docs/                           # Additional documentation
 ├── workspace-setup/                # Workspace setup guide
 ├── search-configuration/           # Search setup guide
@@ -289,16 +293,14 @@ McpDemo/
 | Problem | Solution |
 |---|---|
 | Workspace not reachable | Run `docker compose up -d workspace` and wait for healthy status (`docker ps`) |
-| Front-end not uploaded | Set `INTERFACE_UPLOAD_TOKEN` in `.env` and re-run the upload-front-end script |
-| Endpoints not uploaded | Set `CURIOSITY_API_TOKEN` in `.env` and re-run the upload-endpoints script |
-| `sudo` errors | Don't use `sudo`. Run `chmod +x scripts/*.sh` if needed |
+| Front-end not uploaded | Set `INTERFACE_UPLOAD_TOKEN` in `.env` and re-run `... -- upload-front-end` |
+| Endpoints not uploaded | Set `CURIOSITY_API_TOKEN` in `.env` and re-run `... -- upload-endpoints` |
 | Search returns no results | Enable Full-Text Search on node types in the workspace admin UI |
 | `import-workspace-definitions` not found or `--zip` unrecognized | Upgrade Curiosity CLI: `dotnet tool update --global Curiosity.CLI` |
-| PowerShell execution policy error | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 
 ## Windows Setup Notes
 
 - **Docker Desktop**: Install Docker Desktop for Windows with WSL 2 backend enabled.
-- **PowerShell scripts**: Use the `.ps1` scripts in the `scripts/` directory. If blocked by execution policy, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- **CLI**: The setup/deploy commands run through `dotnet run --project cli/McpDemo.Cli.csproj -- <command>` — identical to macOS and Linux, no PowerShell execution-policy changes required.
 - **.env file**: Copy `.env.example` to `.env` using `Copy-Item .env.example .env`.
 - **Workspace installer**: On Windows, you can also install the workspace natively using the installer from the Curiosity website instead of Docker.

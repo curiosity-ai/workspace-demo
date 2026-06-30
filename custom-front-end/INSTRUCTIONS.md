@@ -19,9 +19,9 @@ curiosity-cli upload-front-end \
   -p custom-front-end/bin/Release/netstandard2.0/h5
 ```
 
-Or use the script:
+Or use the CLI:
 ```bash
-./scripts/upload-front-end.sh
+dotnet run --project cli/McpDemo.Cli.csproj -- upload-front-end
 ```
 
 ## Structure

@@ -20,9 +20,9 @@ curiosity-cli import-workspace-definitions -s http://localhost:8080/ -t $CURIOSI
   --import-path workspace-definitions --zip true
 ```
 
-Or use a script: `./scripts/run-demo.sh` (full deploy) or
-`./scripts/upload-endpoints.sh` (definitions only). You can also create/edit each
-of these live in **Management** in the workspace admin UI.
+Or use the CLI: `dotnet run --project cli/McpDemo.Cli.csproj -- run-demo` (full
+deploy) or `... -- upload-endpoints` (definitions only). You can also create/edit
+each of these live in **Management** in the workspace admin UI.
 
 > **Order matters:** the scripts reference `N.*` / `E.*` constants generated from
 > the registered schema, so **run the data connector first** (it registers the

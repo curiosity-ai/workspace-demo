@@ -47,19 +47,15 @@ docker run -d `
   curiosityai/curiosity
 ```
 
-## Option 3: Init script
+## Option 3: CLI
 
-**macOS / Linux:**
+Same command on every platform:
+
 ```bash
-./scripts/init-workspace.sh
+dotnet run --project cli/McpDemo.Cli.csproj -- init-workspace
 ```
 
-**Windows (PowerShell):**
-```powershell
-.\scripts\init-workspace.ps1
-```
-
-This script checks if the workspace is already running and only creates/starts Docker when needed.
+This command checks if the workspace is already running and only creates/starts Docker when needed.
 
 ## Option 4: Windows Installer (Windows only)
 

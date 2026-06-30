@@ -1,0 +1,83 @@
+using System;
+using System.IO;
+using System.Linq;
+
+namespace McpDemo.Cli;
+
+/// <summary>
+/// Repo-level helpers: locating the repository root, loading <c>.env</c>, reading
+/// environment values, and detecting the project name from the solution file.
+/// </summary>
+internal static class Repo
+{
+    private static string? _rootDir;
+
+    /// <summary>
+    /// Repository root — the nearest ancestor of the current directory that
+    /// contains a <c>.sln</c> file. Falls back to the current directory.
+    /// </summary>
+    public static string RootDir => _rootDir ??= FindRootDir();
+
+    private static string FindRootDir()
+    {
+        var dir = Directory.GetCurrentDirectory();
+        for (int i = 0; i < 8 && dir != null; i++)
+        {
+            if (Directory.EnumerateFiles(dir, "*.sln").Any())
+                return dir;
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+        return Directory.GetCurrentDirectory();
+    }
+
+    /// <summary>
+    /// Loads <c>.env</c> from the repo root into the process environment.
+    /// Existing environment variables are not overwritten (env wins over file),
+    /// matching the shell scripts' <c>set -a; source .env</c> behaviour.
+    /// </summary>
+    public static void LoadDotEnv()
+    {
+        var envFile = Path.Combine(RootDir, ".env");
+        if (!File.Exists(envFile))
+            return;
+
+        foreach (var line in File.ReadAllLines(envFile))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith("#"))
+                continue;
+            var eq = trimmed.IndexOf('=');
+            if (eq < 0)
+                continue;
+            var key = trimmed.Substring(0, eq).Trim();
+            var val = trimmed.Substring(eq + 1).Trim().Trim('"').Trim('\'');
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+                Environment.SetEnvironmentVariable(key, val);
+        }
+    }
+
+    public static string? Get(string key) => Environment.GetEnvironmentVariable(key);
+
+    public static string Get(string key, string fallback)
+    {
+        var val = Environment.GetEnvironmentVariable(key);
+        return string.IsNullOrWhiteSpace(val) ? fallback : val;
+    }
+
+    public static string CuriosityUrl => Get("CURIOSITY_URL", "http://localhost:8080/");
+
+    /// <summary>
+    /// Returns true when the value is unset or still holds a placeholder from
+    /// <c>.env.example</c> (e.g. <c>replace-with-api-token</c>).
+    /// </summary>
+    public static bool IsPlaceholder(string? value)
+        => string.IsNullOrWhiteSpace(value) || value!.StartsWith("replace-with-");
+
+    /// <summary>Project name detected from the single <c>*.sln</c> at the repo root.</summary>
+    public static string DetectProjectName()
+    {
+        var sln = Directory.EnumerateFiles(RootDir, "*.sln").FirstOrDefault()
+                  ?? throw new CliException($"No .sln file found in {RootDir}");
+        return Path.GetFileNameWithoutExtension(sln);
+    }
+}
