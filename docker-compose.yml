@@ -9,6 +9,11 @@ services:
       storage: /data/curiosity
       # Disable .NET ResourceMonitoring: cgroup v1 paths don't exist on cgroup v2 hosts (Docker Desktop on macOS)
       MSK_DISABLE_RESOURCE_MONITORING: "true"
+      # Deployment-pinned tokens: when set (in .env / shell), the workspace accepts
+      # these exact values as valid bearer tokens, so deploys need no UI login.
+      MSK_LIBRARY_TOKEN: ${MSK_LIBRARY_TOKEN:-}
+      MSK_INTERFACE_TOKEN: ${MSK_INTERFACE_TOKEN:-}
+      MSK_ENDPOINTS_TOKEN: ${MSK_ENDPOINTS_TOKEN:-}
     volumes:
       - ./data/${WORKSPACE_INSTANCE:-init}:/data
     healthcheck:

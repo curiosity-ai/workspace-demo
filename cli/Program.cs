@@ -8,6 +8,10 @@ using McpDemo.Cli.Commands;
 // (mirrors the `source .env` step the shell scripts performed).
 Repo.LoadDotEnv();
 
+// Promote deployment-pinned tokens (MSK_*) into the standard token variables so
+// commands and the connector subprocess can deploy without minting a UI token.
+Repo.ResolveTokens();
+
 var command = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
 var rest = args.Skip(1).ToArray();
 

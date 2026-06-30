@@ -190,8 +190,9 @@ When adding or removing a field, update **all three places**:
 | Variable | Required | Purpose |
 |---|---|---|
 | `CURIOSITY_URL` | No (default: `http://localhost:8080/`) | Workspace URL |
-| `CURIOSITY_API_TOKEN` | Yes | Data connector + endpoint/tool uploads |
-| `INTERFACE_UPLOAD_TOKEN` | Recommended | Front-end upload |
+| `CURIOSITY_API_TOKEN` | Yes (or `MSK_LIBRARY_TOKEN`) | Data connector + endpoint/tool uploads |
+| `INTERFACE_UPLOAD_TOKEN` | Recommended (or `MSK_INTERFACE_TOKEN`) | Front-end upload |
+| `MSK_LIBRARY_TOKEN` / `MSK_INTERFACE_TOKEN` / `MSK_ENDPOINTS_TOKEN` | No | Deployment-pinned bearer tokens. When set, `init-workspace`/Compose pass them to the workspace container so it accepts the fixed values — no UI login to mint a token. The CLI uses the library/interface tokens as `CURIOSITY_API_TOKEN`/`INTERFACE_UPLOAD_TOKEN` when those are unset. |
 | `OPENAI_API_KEY` | No | Only if workspace AI provider requires it |
 
 ## Front-End Cross-Platform Notes

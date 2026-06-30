@@ -84,9 +84,22 @@ dotnet run --project cli/McpDemo.Cli.csproj -- init-workspace
 
 ### 2. Configure tokens
 
-Open `http://localhost:8080`, log in (`admin`/`admin`), finish the setup wizard, then generate tokens in the admin UI.
+You have two options.
 
-Edit `.env` and set:
+**Option A — pinned tokens (no UI login, deploy from scratch).** Set three fixed
+secrets in `.env`; `init-workspace` passes them to the workspace container, which
+then accepts them as valid bearer tokens, and the CLI uses them for the connector
+and uploads. Use long, random values — and don't reuse them in production.
+
+| Variable | Surface |
+|---|---|
+| `MSK_LIBRARY_TOKEN` | Graph / data connector + endpoint & tool uploads |
+| `MSK_INTERFACE_TOKEN` | Front-end upload |
+| `MSK_ENDPOINTS_TOKEN` | Calling custom REST endpoints |
+
+**Option B — UI-minted tokens.** Open `http://localhost:8080`, log in
+(`admin`/`admin`), finish the setup wizard, then generate tokens in the admin UI
+and set them in `.env`:
 
 | Variable | Required | Where to get it                                                                          |
 |---|---|------------------------------------------------------------------------------------------|
@@ -94,7 +107,8 @@ Edit `.env` and set:
 | `INTERFACE_UPLOAD_TOKEN` | Recommended | Admin UI → Manage → Tokens → New Token → Interface Upload → Give it a name  → copy token |
 | `OPENAI_API_KEY` | Only for AI chat | Your OpenAI account                                                                      |
 
-See [`docs/API-KEYS.md`](docs/API-KEYS.md) for detailed instructions.
+An explicitly-set `CURIOSITY_API_TOKEN` / `INTERFACE_UPLOAD_TOKEN` takes precedence
+over the pinned tokens. See [`docs/API-KEYS.md`](docs/API-KEYS.md) for details.
 
 ### 3. Run the full deploy
 
@@ -284,8 +298,11 @@ McpDemo/
 | `WORKSPACE_INSTANCE` | `init` | Container name suffix and local data folder name — change per instance when running multiple workspaces |
 | `WORKSPACE_PORT` | `8080` | Host port mapped to the workspace container |
 | `CURIOSITY_URL` | `http://localhost:8080/` | Workspace URL used by the data connector — must match `WORKSPACE_PORT` |
-| `CURIOSITY_API_TOKEN` | — | **Required.** Data connector + endpoint/tool uploads |
-| `INTERFACE_UPLOAD_TOKEN` | — | Recommended. Front-end upload |
+| `CURIOSITY_API_TOKEN` | — | Required (or set `MSK_LIBRARY_TOKEN`). Data connector + endpoint/tool uploads |
+| `INTERFACE_UPLOAD_TOKEN` | — | Recommended (or set `MSK_INTERFACE_TOKEN`). Front-end upload |
+| `MSK_LIBRARY_TOKEN` | — | Pinned bearer token for the library surface; used as `CURIOSITY_API_TOKEN` when that's unset |
+| `MSK_INTERFACE_TOKEN` | — | Pinned bearer token for front-end upload; used as `INTERFACE_UPLOAD_TOKEN` when that's unset |
+| `MSK_ENDPOINTS_TOKEN` | — | Pinned bearer token for calling custom REST endpoints |
 | `OPENAI_API_KEY` | — | Only if workspace AI provider requires it |
 
 ## Troubleshooting

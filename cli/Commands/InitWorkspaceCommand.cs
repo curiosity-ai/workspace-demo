@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -77,13 +78,24 @@ internal static class InitWorkspaceCommand
         else
         {
             Out.Info($"Creating and starting container ({containerName})...");
-            Proc.Run("docker",
+            var runArgs = new List<string>
+            {
                 "run", "-d",
                 "--name", containerName,
                 "-p", "8080:8080",
                 "-v", $"{storageDir}:/data/",
                 "-e", "storage=/data/curiosity",
-                image);
+            };
+            // Pass any deployment-pinned tokens so the workspace accepts the fixed
+            // values as valid bearer tokens — no UI login needed to mint one.
+            foreach (var (name, value) in Repo.PinnedTokens())
+            {
+                Out.Info($"  pinning {name} for token-free access");
+                runArgs.Add("-e");
+                runArgs.Add($"{name}={value}");
+            }
+            runArgs.Add(image);
+            Proc.Run("docker", runArgs, workingDir: null);
         }
     }
 
