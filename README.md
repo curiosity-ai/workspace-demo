@@ -152,14 +152,15 @@ If you prefer not to install .NET/h5 locally, use the runner container:
 # Start workspace
 docker compose up -d workspace
 
+# Run any CLI command in the container by passing it to the `runner` service.
 # Run connector + build + upload (after .env is configured)
 docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo
 
 # Or just rebuild and upload the front-end
-docker compose run --rm --profile upload-front-end upload-front-end
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- upload-front-end
 
 # Or just upload endpoints and ChatAI tools
-docker compose run --rm --profile upload-endpoints upload-endpoints
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- upload-endpoints
 ```
 
 ---
@@ -180,7 +181,7 @@ dotnet run --project cli/McpDemo.Cli.csproj -- <command>
 | `upload-front-end` | Build + upload front-end and workspace definitions only (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
 | `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces); prompts if no name given |
-| `help` | List all commands |
+| `--help` | List all commands (also `<command> --help` for per-command help) |
 
 The CLI reads the same `.env` and environment variables the old scripts did
 (`CURIOSITY_URL`, `CURIOSITY_API_TOKEN`, `INTERFACE_UPLOAD_TOKEN`, …).

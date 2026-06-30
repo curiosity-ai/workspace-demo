@@ -18,7 +18,7 @@ internal static class InitProjectCommand
     private static readonly string[] ContentExtensions =
         [".sln", ".csproj", ".cs", ".md", ".json", ".yml", ".yaml"];
 
-    public static void Run(string[] args)
+    public static void Run(string? name)
     {
         var root = Repo.RootDir;
         var currentName = Repo.DetectProjectName();
@@ -29,7 +29,9 @@ internal static class InitProjectCommand
         Out.Info($"Current project name : {currentName}");
         Out.Info("");
 
-        var newName = (args.Length > 0 ? args[0] : Prompt("Enter new project name (PascalCase, e.g. AcmeMedDB): "))
+        var newName = (string.IsNullOrWhiteSpace(name)
+                ? Prompt("Enter new project name (PascalCase, e.g. AcmeMedDB): ")
+                : name)
             .Replace(" ", string.Empty);
 
         if (string.IsNullOrEmpty(newName))
@@ -60,13 +62,13 @@ internal static class InitProjectCommand
         // 2. Rename .sln / .csproj files whose names contain the old project name.
         foreach (var file in EnumerateFiles(root, [".sln", ".csproj"], skipBinObj: false))
         {
-            var name = Path.GetFileName(file);
-            var renamed = name.Replace(currentName, newName);
-            if (renamed == name)
+            var fileName = Path.GetFileName(file);
+            var renamed = fileName.Replace(currentName, newName);
+            if (renamed == fileName)
                 continue;
             var target = Path.Combine(Path.GetDirectoryName(file)!, renamed);
             File.Move(file, target);
-            Out.Info($"  renamed  {name} -> {renamed}");
+            Out.Info($"  renamed  {fileName} -> {renamed}");
         }
 
         Out.Info("");

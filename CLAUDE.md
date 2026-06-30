@@ -95,17 +95,17 @@ command via `dotnet run --project cli/McpDemo.Cli.csproj -- <command>`:
 | `upload-front-end` | Build + upload front-end and workspace definitions (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
 | `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces) |
-| `help` | List all commands |
+| `--help` | List all commands (also `<command> --help`) |
 
 The CLI loads the repo-root `.env` and the same environment variables the scripts used.
 
 ### Docker Compose
 
 ```bash
-docker compose up -d workspace                                                          # start workspace
-docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo  # full deploy
-docker compose run --rm --profile upload-front-end upload-front-end                     # front-end only
-docker compose run --rm --profile upload-endpoints upload-endpoints                     # endpoints only
+docker compose up -d workspace                                                                  # start workspace
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo          # full deploy
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- upload-front-end  # front-end only
+docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- upload-endpoints  # endpoints only
 ```
 
 ## Architecture

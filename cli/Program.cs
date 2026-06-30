@@ -1,83 +1,85 @@
 using System;
-using System.Linq;
+using System.CommandLine;
+using System.Threading;
 using System.Threading.Tasks;
 using McpDemo.Cli;
 using McpDemo.Cli.Commands;
 
 // Load .env from the repo root so every command sees CURIOSITY_URL, tokens, etc.
-// (mirrors the `source .env` step the shell scripts performed).
+// (mirrors the `source .env` step the shell scripts performed), then promote any
+// deployment-pinned tokens (MSK_*) so commands can deploy without a UI-minted token.
 Repo.LoadDotEnv();
-
-// Promote deployment-pinned tokens (MSK_*) into the standard token variables so
-// commands and the connector subprocess can deploy without minting a UI token.
 Repo.ResolveTokens();
 
-var command = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
-var rest = args.Skip(1).ToArray();
+var root = new RootCommand(
+    "Curiosity Workspace CLI — setup and deploy a workspace from the command line.");
 
-try
+// init-project [name]
+var nameArgument = new Argument<string?>("name")
 {
-    switch (command)
+    Description = "New project name (PascalCase, e.g. AcmeMedDB). Prompts if omitted.",
+    Arity = ArgumentArity.ZeroOrOne,
+};
+var initProject = new Command("init-project", "Rename the template to your project name.");
+initProject.Arguments.Add(nameArgument);
+initProject.SetAction(parseResult => Guard(() => InitProjectCommand.Run(parseResult.GetValue(nameArgument))));
+root.Subcommands.Add(initProject);
+
+// init-workspace
+var initWorkspace = new Command(
+    "init-workspace", "Start or verify the local Curiosity Workspace Docker container.");
+initWorkspace.SetAction((_, ct) => GuardAsync(InitWorkspaceCommand.RunAsync));
+root.Subcommands.Add(initWorkspace);
+
+// run-demo (alias: deploy)
+var runDemo = new Command(
+    "run-demo", "Full deploy: data connector -> build front-end -> upload front-end + definitions.");
+runDemo.Aliases.Add("deploy");
+runDemo.SetAction((_, ct) => GuardAsync(RunDemoCommand.RunAsync));
+root.Subcommands.Add(runDemo);
+
+// upload-front-end
+var uploadFrontEnd = new Command(
+    "upload-front-end", "Build and upload the front-end (and definitions if an API token is set).");
+uploadFrontEnd.SetAction(_ => Guard(UploadFrontEndCommand.Run));
+root.Subcommands.Add(uploadFrontEnd);
+
+// upload-endpoints
+var uploadEndpoints = new Command(
+    "upload-endpoints", "Upload only the workspace definitions (endpoints + ChatAI tools).");
+uploadEndpoints.SetAction(_ => Guard(UploadEndpointsCommand.Run));
+root.Subcommands.Add(uploadEndpoints);
+
+return await root.Parse(args).InvokeAsync();
+
+// ── Error handling ──────────────────────────────────────────────────────────
+// Expected, user-facing failures (CliException) print their message and exit 1
+// instead of dumping a stack trace.
+
+static int Guard(Action body)
+{
+    try
     {
-        case "init-project":
-            InitProjectCommand.Run(rest);
-            break;
-
-        case "init-workspace":
-            await InitWorkspaceCommand.RunAsync();
-            break;
-
-        case "run-demo":
-        case "deploy":
-            await RunDemoCommand.RunAsync();
-            break;
-
-        case "upload-front-end":
-            UploadFrontEndCommand.Run();
-            break;
-
-        case "upload-endpoints":
-            UploadEndpointsCommand.Run();
-            break;
-
-        case "help":
-        case "--help":
-        case "-h":
-            PrintHelp();
-            break;
-
-        default:
-            Out.Error($"Unknown command: {command}");
-            Out.Error("");
-            PrintHelp();
-            return 1;
+        body();
+        return 0;
     }
-    return 0;
+    catch (CliException ex)
+    {
+        Out.Error(ex.Message);
+        return 1;
+    }
 }
-catch (CliException ex)
+
+static async Task<int> GuardAsync(Func<Task> body)
 {
-    Out.Error(ex.Message);
-    return 1;
-}
-
-static void PrintHelp()
-{
-    Console.WriteLine("""
-        Curiosity Workspace CLI
-
-        Usage:
-          dotnet run --project cli/McpDemo.Cli.csproj -- <command> [args]
-
-        Commands:
-          init-project [name]   Rename the template to your project name (prompts if no name given).
-          init-workspace        Start or verify the local Curiosity Workspace Docker container.
-          run-demo              Full deploy: data connector -> build front-end -> upload front-end + definitions.
-                                (alias: deploy)
-          upload-front-end      Build and upload the front-end (and definitions if an API token is set).
-          upload-endpoints      Upload only the workspace definitions (endpoints + ChatAI tools).
-          help                  Show this help.
-
-        Configuration is read from environment variables and the repo-root .env file
-        (CURIOSITY_URL, CURIOSITY_API_TOKEN, INTERFACE_UPLOAD_TOKEN, ...).
-        """);
+    try
+    {
+        await body();
+        return 0;
+    }
+    catch (CliException ex)
+    {
+        Out.Error(ex.Message);
+        return 1;
+    }
 }

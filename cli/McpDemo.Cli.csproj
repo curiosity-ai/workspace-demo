@@ -8,4 +8,7 @@
     <RootNamespace>McpDemo.Cli</RootNamespace>
     <AssemblyName>McpDemo.Cli</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="2.0.9" />
+  </ItemGroup>
 </Project>

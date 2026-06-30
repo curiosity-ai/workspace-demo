@@ -23,11 +23,14 @@ services:
       retries: 30
       start_period: 120s
 
+  # One-shot task container for every CLI command. Invoke with the command to run,
+  # e.g. `docker compose run --rm runner dotnet run --project cli/McpDemo.Cli.csproj -- run-demo`.
+  # `docker compose run` auto-activates the `tools` profile, so this never starts
+  # with `docker compose up`. No container_name: `--rm` task runs must not collide.
   runner:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: curiosity-runner-${WORKSPACE_INSTANCE:-init}
     working_dir: /workspace
     volumes:
       - .:/workspace
@@ -40,44 +43,4 @@ services:
       workspace:
         condition: service_healthy
     profiles:
-      - runner
-
-  upload-front-end:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: curiosity-upload-front-end-${WORKSPACE_INSTANCE:-init}
-    working_dir: /workspace
-    volumes:
-      - .:/workspace
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      CURIOSITY_URL: http://workspace:8080/
-    depends_on:
-      workspace:
-        condition: service_healthy
-    profiles:
-      - upload-front-end
-    command: ["dotnet", "run", "--project", "cli/McpDemo.Cli.csproj", "--", "upload-front-end"]
-
-  upload-endpoints:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: curiosity-upload-endpoints-${WORKSPACE_INSTANCE:-init}
-    working_dir: /workspace
-    volumes:
-      - .:/workspace
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      CURIOSITY_URL: http://workspace:8080/
-    depends_on:
-      workspace:
-        condition: service_healthy
-    profiles:
-      - upload-endpoints
-    command: ["dotnet", "run", "--project", "cli/McpDemo.Cli.csproj", "--", "upload-endpoints"]
+      - tools
