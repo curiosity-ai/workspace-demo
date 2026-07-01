@@ -20,14 +20,14 @@ internal static class UploadFrontEndCommand
                 $"Missing INTERFACE_UPLOAD_TOKEN. Set it in {Repo.RootDir}/.env\n" +
                 "Generate one in the workspace admin UI: Settings > Tokens > New > Interface Upload");
 
-        var projectName = Repo.DetectProjectName();
+        var demo = DemoManifest.Load();
 
-        Workspace.BuildFrontEnd(projectName);
-        Workspace.UploadFrontEnd(url, interfaceToken!);
+        Workspace.BuildFrontEnd(demo);
+        Workspace.UploadFrontEnd(url, interfaceToken!, demo);
         Out.Info("Done. Front-end uploaded.");
 
         if (!Repo.IsPlaceholder(apiToken))
-            Workspace.UploadDefinitions(url, apiToken!);
+            Workspace.UploadDefinitions(url, apiToken!, demo);
         else
             Out.Skip("workspace definitions upload (CURIOSITY_API_TOKEN not set).");
     }

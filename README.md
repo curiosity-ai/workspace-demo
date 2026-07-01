@@ -122,18 +122,29 @@ This single command:
 1. Pushes schema and seed data to the workspace graph
 2. Builds the front-end (C# → JavaScript via h5)
 3. Uploads the front-end (if `INTERFACE_UPLOAD_TOKEN` is set)
-4. Uploads workspace definitions (if `CURIOSITY_API_TOKEN` is set)
+4. Imports workspace definitions — endpoints, tools, tasks (if `CURIOSITY_API_TOKEN` is set)
+5. Applies `workspace-config.json` — full-text search, AI search, facets, synonyms, NLP —
+   by calling the workspace's existing admin endpoints (skipped if the file is absent)
 
-### 4. Configure search (in workspace UI)
+### 4. Search configuration is automated
 
-Open the workspace admin UI and enable Full-Text Search on:
-- **Medicine**: Name, ChemicalClass, TherapeuticClass, ActionClass
-- **SideEffect**: Name
-- **Indication**: Name
+Step 5 above applies the search/AI-search/facet/NLP/synonym settings declared in
+[`workspace-config.json`](workspace-config.json), so you normally do **not** need to
+click through the admin UI. The `CURIOSITY_API_TOKEN` (or pinned `MSK_LIBRARY_TOKEN`)
+must belong to a **system-admin** user for those calls to be authorized. Each item is
+best-effort: anything that fails is logged with a "configure manually" hint, and the
+manual walkthrough remains in
+[`search-configuration/INSTRUCTIONS.md`](search-configuration/INSTRUCTIONS.md) and
+[`nlp-configuration/INSTRUCTIONS.md`](nlp-configuration/INSTRUCTIONS.md).
 
-For AI-powered search, also enable AI Search (vector) on the same fields.
+To deploy a **different** demo folder, point the CLI at it with `--source`:
 
-See [`search-configuration/INSTRUCTIONS.md`](search-configuration/INSTRUCTIONS.md).
+```bash
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo --source ../technical-support
+```
+
+The target folder describes its layout in a `demo.json` and its settings in a
+`workspace-config.json` (see CLAUDE.md → "Targeting another demo folder").
 
 ### 5. Open the app
 
@@ -177,14 +188,17 @@ dotnet run --project cli/McpDemo.Cli.csproj -- <command>
 | Command | What it does |
 |---|---|
 | `init-workspace` | Starts a local workspace Docker container, waits until ready |
-| `run-demo` | Full deploy: data connector → build front-end → upload front-end → upload workspace definitions (alias: `deploy`) |
+| `run-demo` | Full deploy: data connector → build front-end → upload front-end → import definitions → configure (alias: `deploy`) |
 | `upload-front-end` | Build + upload front-end and workspace definitions only (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
+| `configure` | Apply `workspace-config.json` (search / AI-search / facets / NLP / synonyms) via the workspace's existing admin endpoints |
 | `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces); prompts if no name given |
 | `--help` | List all commands (also `<command> --help` for per-command help) |
 
-The CLI reads the same `.env` and environment variables the old scripts did
-(`CURIOSITY_URL`, `CURIOSITY_API_TOKEN`, `INTERFACE_UPLOAD_TOKEN`, …).
+Every command accepts a global `--source <dir>` (or the `DEMO_DIR` env var) to target a
+different demo folder (one containing a `demo.json`). The CLI reads the same `.env` and
+environment variables the old scripts did (`CURIOSITY_URL`, `CURIOSITY_API_TOKEN`,
+`INTERFACE_UPLOAD_TOKEN`, …).
 
 ---
 

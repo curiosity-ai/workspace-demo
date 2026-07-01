@@ -16,7 +16,7 @@ internal static class UploadEndpointsCommand
                 $"Missing CURIOSITY_API_TOKEN. Set it in {Repo.RootDir}/.env\n" +
                 $"See {Repo.RootDir}/docs/API-KEYS.md");
 
-        Workspace.UploadDefinitions(url, apiToken!);
+        Workspace.UploadDefinitions(url, apiToken!, DemoManifest.Load());
         Out.Info("Done. Workspace definitions uploaded.");
     }
 }

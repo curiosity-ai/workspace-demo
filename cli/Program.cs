@@ -14,6 +14,15 @@ Repo.ResolveTokens();
 var root = new RootCommand(
     "Curiosity Workspace CLI — setup and deploy a workspace from the command line.");
 
+// --source <dir> : the demo folder to operate on (holds demo.json, connector,
+// front-end, workspace-definitions). Defaults to the DEMO_DIR env var, else this repo.
+var sourceOption = new Option<string?>("--source", "-s")
+{
+    Description = "Demo folder to deploy (contains demo.json). Defaults to $DEMO_DIR or this repo.",
+    Recursive = true,
+};
+root.Options.Add(sourceOption);
+
 // init-project [name]
 var nameArgument = new Argument<string?>("name")
 {
@@ -22,35 +31,49 @@ var nameArgument = new Argument<string?>("name")
 };
 var initProject = new Command("init-project", "Rename the template to your project name.");
 initProject.Arguments.Add(nameArgument);
-initProject.SetAction(parseResult => Guard(() => InitProjectCommand.Run(parseResult.GetValue(nameArgument))));
+initProject.SetAction(parseResult =>
+{
+    ApplySource(parseResult);
+    return Guard(() => InitProjectCommand.Run(parseResult.GetValue(nameArgument)));
+});
 root.Subcommands.Add(initProject);
 
 // init-workspace
 var initWorkspace = new Command(
     "init-workspace", "Start or verify the local Curiosity Workspace Docker container.");
-initWorkspace.SetAction((_, ct) => GuardAsync(InitWorkspaceCommand.RunAsync));
+initWorkspace.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(InitWorkspaceCommand.RunAsync); });
 root.Subcommands.Add(initWorkspace);
 
 // run-demo (alias: deploy)
 var runDemo = new Command(
-    "run-demo", "Full deploy: data connector -> build front-end -> upload front-end + definitions.");
+    "run-demo", "Full deploy: data connector -> build front-end -> upload front-end + definitions -> configure.");
 runDemo.Aliases.Add("deploy");
-runDemo.SetAction((_, ct) => GuardAsync(RunDemoCommand.RunAsync));
+runDemo.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(RunDemoCommand.RunAsync); });
 root.Subcommands.Add(runDemo);
 
 // upload-front-end
 var uploadFrontEnd = new Command(
     "upload-front-end", "Build and upload the front-end (and definitions if an API token is set).");
-uploadFrontEnd.SetAction(_ => Guard(UploadFrontEndCommand.Run));
+uploadFrontEnd.SetAction(parseResult => { ApplySource(parseResult); return Guard(UploadFrontEndCommand.Run); });
 root.Subcommands.Add(uploadFrontEnd);
 
 // upload-endpoints
 var uploadEndpoints = new Command(
-    "upload-endpoints", "Upload only the workspace definitions (endpoints + ChatAI tools).");
-uploadEndpoints.SetAction(_ => Guard(UploadEndpointsCommand.Run));
+    "upload-endpoints", "Upload only the workspace definitions (endpoints + config + NLP + search).");
+uploadEndpoints.SetAction(parseResult => { ApplySource(parseResult); return Guard(UploadEndpointsCommand.Run); });
 root.Subcommands.Add(uploadEndpoints);
 
+// configure
+var configure = new Command(
+    "configure", "Apply workspace-config.json (synonyms / language / reparse) via existing admin endpoints.");
+configure.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(ConfigureCommand.RunAsync); });
+root.Subcommands.Add(configure);
+
 return await root.Parse(args).InvokeAsync();
+
+// Set the demo folder from --source before a command runs.
+void ApplySource(System.CommandLine.ParseResult parseResult)
+    => Repo.SetSourceDir(parseResult.GetValue(sourceOption));
 
 // ── Error handling ──────────────────────────────────────────────────────────
 // Expected, user-facing failures (CliException) print their message and exit 1

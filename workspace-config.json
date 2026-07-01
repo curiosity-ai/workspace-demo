@@ -1,0 +1,29 @@
+{
+  "//": "Admin-UI configuration for the Medicine Explorer demo, applied by the CLI via the",
+  "//_": "workspace's existing admin endpoints. Mirrors search-configuration/INSTRUCTIONS.md.",
+
+  "language": "en",
+
+  "fullTextSearch": [
+    { "nodeType": "Medicine", "field": "Name" },
+    { "nodeType": "Medicine", "field": "ChemicalClass" },
+    { "nodeType": "Medicine", "field": "TherapeuticClass" },
+    { "nodeType": "Medicine", "field": "ActionClass" },
+    { "nodeType": "SideEffect", "field": "Name" },
+    { "nodeType": "Indication", "field": "Name" }
+  ],
+
+  "aiSearch": {
+    "enabled": true,
+    "indexes": [
+      { "nodeType": "Medicine", "field": "Name" }
+    ]
+  },
+
+  "facets": {
+    "defaultRelatedFacets": ["SideEffect", "Indication"],
+    "excludedFromTimestamp": ["Medicine", "SideEffect", "Indication"],
+    "defaultIgnoreTypes": [],
+    "saveViewsOf": ["Medicine"]
+  }
+}

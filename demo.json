@@ -1,0 +1,9 @@
+{
+  "name": "Medicine Explorer",
+  "connectorName": "Medicine Explorer",
+  "dataConnector": "data-connector/McpDemo.DataConnector.csproj",
+  "frontEnd": "custom-front-end/McpDemo.FrontEnd.csproj",
+  "frontEndOutput": "custom-front-end/bin/Release/netstandard2.0/h5",
+  "workspaceDefinitions": "workspace-definitions",
+  "workspaceConfig": "workspace-config.json"
+}

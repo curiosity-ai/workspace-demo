@@ -91,13 +91,56 @@ command via `dotnet run --project cli/McpDemo.Cli.csproj -- <command>`:
 | Command | What it does |
 |---|---|
 | `init-workspace` | Start local workspace Docker container, wait until ready |
-| `run-demo` (alias `deploy`) | Full deploy: connector → build → upload front-end → upload endpoints → upload tools |
+| `run-demo` (alias `deploy`) | Full deploy: connector → build → upload front-end → import definitions → **configure** |
 | `upload-front-end` | Build + upload front-end and workspace definitions (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
+| `configure` | Apply `workspace-config.json` (search / AI-search / facets / NLP / synonyms) via the workspace's existing admin endpoints |
 | `init-project [name]` | Rename the project (updates .sln, .csproj, namespaces) |
 | `--help` | List all commands (also `<command> --help`) |
 
 The CLI loads the repo-root `.env` and the same environment variables the scripts used.
+
+### Targeting another demo folder (`--source` + `demo.json`)
+
+Every command accepts a global `--source <dir>` (or the `DEMO_DIR` env var) pointing
+at a **demo folder** — so the same CLI can deploy a completely different repo:
+
+```bash
+# From this repo, deploy the technical-support demo end-to-end:
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo --source ../technical-support
+```
+
+The demo folder describes its own layout in a `demo.json` at its root:
+
+```json
+{
+  "name": "Technical Support",
+  "connectorName": "Technical Support Connector",
+  "dataConnector": "data-connector/TechnicalSupport.DataConnector.csproj",
+  "frontEnd": "custom-front-end/TechnicalSupport.FrontEnd.csproj",
+  "frontEndOutput": "custom-front-end/bin/Release/netstandard2.0/h5",
+  "workspaceDefinitions": "workspace-definitions",
+  "workspaceConfig": "workspace-config.json"
+}
+```
+
+When `demo.json` is absent, the CLI falls back to the old convention (single `*.sln`
+name + fixed relative paths), so existing demos keep working with no manifest.
+
+### Fully-configured demos (`workspace-config.json`)
+
+`import-workspace-definitions` uploads the endpoints/tools/tasks bundle, but the
+admin-UI settings (which fields are searchable, AI-search + chunking, facets,
+synonyms, NLP pipeline/spotters/entity-linking, reparse) are **not** in that bundle.
+The `configure` step (run automatically at the end of `run-demo`) reads the demo's
+optional `workspace-config.json` and applies those settings by calling the
+workspace's **existing** admin endpoints (`/api/index/new`, `/api/search/...`,
+`/api/nlp/...`, `/api/aisearch/preferences`) — no endpoint is added to the workspace.
+Each item is best-effort and non-fatal; failures are reported with a "configure
+manually in the admin UI" hint. The token in `CURIOSITY_API_TOKEN` (or the pinned
+`MSK_LIBRARY_TOKEN`) must be created by a **system-admin** user for the admin calls to
+be authorized. See a full example in `workspace-config.json` (this repo) and in
+`../technical-support/workspace-config.json`.
 
 ### Docker Compose
 

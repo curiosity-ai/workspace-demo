@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -7,7 +6,9 @@ namespace McpDemo.Cli;
 
 /// <summary>
 /// Shared workspace operations reused across commands: HTTP readiness probe,
-/// building/running the .NET projects, and the two curiosity-cli uploads.
+/// building/running the .NET projects, and the two curiosity-cli uploads. All
+/// project/folder locations come from the <see cref="DemoManifest"/> so the CLI can
+/// target any demo folder.
 /// </summary>
 internal static class Workspace
 {
@@ -29,44 +30,36 @@ internal static class Workspace
         }
     }
 
-    public static string FrontEndProject(string projectName) =>
-        Path.Combine(Repo.RootDir, "custom-front-end", $"{projectName}.FrontEnd.csproj");
-
-    public static string DataConnectorProject(string projectName) =>
-        Path.Combine(Repo.RootDir, "data-connector", $"{projectName}.DataConnector.csproj");
-
-    public static string FrontEndOutput() =>
-        Path.Combine(Repo.RootDir, "custom-front-end", "bin", "Release", "netstandard2.0", "h5");
-
-    public static string WorkspaceDefinitionsPath() =>
-        Path.Combine(Repo.RootDir, "workspace-definitions");
-
-    public static void RunDataConnector(string projectName)
+    public static void RunDataConnector(DemoManifest demo)
     {
         Out.Step("Running data connector...");
-        Proc.Run("dotnet", "run", "--project", DataConnectorProject(projectName));
+        // Run with the demo folder as the working directory so the connector resolves
+        // its data files (relative paths) against the demo, not the CLI's own repo.
+        Proc.Run("dotnet",
+            new[] { "run", "--project", demo.DataConnectorPath },
+            workingDir: Repo.SourceDir);
     }
 
-    public static void BuildFrontEnd(string projectName)
+    public static void BuildFrontEnd(DemoManifest demo)
     {
         Out.Step("Building front-end...");
-        Proc.Run("dotnet", "build", FrontEndProject(projectName), "-c", "Release");
+        Proc.Run("dotnet", "build", demo.FrontEndPath, "-c", "Release");
     }
 
-    public static void UploadFrontEnd(string url, string interfaceToken)
+    public static void UploadFrontEnd(string url, string interfaceToken, DemoManifest demo)
     {
         Proc.Require("curiosity-cli", CuriosityCliHint);
         Out.Step($"Uploading front-end to {url} ...");
         Proc.Run("curiosity-cli",
-            "upload-front-end", "-s", url, "-t", interfaceToken, "-p", FrontEndOutput());
+            "upload-front-end", "-s", url, "-t", interfaceToken, "-p", demo.FrontEndOutputPath);
     }
 
-    public static void UploadDefinitions(string url, string apiToken)
+    public static void UploadDefinitions(string url, string apiToken, DemoManifest demo)
     {
         Proc.Require("curiosity-cli", CuriosityCliHint);
-        Out.Step("Uploading workspace definitions (endpoints + chat-ai-tools)...");
+        Out.Step("Uploading workspace definitions (endpoints + config + NLP + search)...");
         Proc.Run("curiosity-cli",
             "import-workspace-definitions", "-s", url, "-t", apiToken,
-            "--import-path", WorkspaceDefinitionsPath(), "--zip", "true");
+            "--import-path", demo.WorkspaceDefinitionsPath, "--zip", "true");
     }
 }

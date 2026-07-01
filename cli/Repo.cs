@@ -12,12 +12,30 @@ namespace McpDemo.Cli;
 internal static class Repo
 {
     private static string? _rootDir;
+    private static string? _sourceDirOverride;
 
     /// <summary>
     /// Repository root — the nearest ancestor of the current directory that
-    /// contains a <c>.sln</c> file. Falls back to the current directory.
+    /// contains a <c>.sln</c> file. Falls back to the current directory. This is the
+    /// CLI's own repo, and is where <c>.env</c> (tokens) is loaded from.
     /// </summary>
     public static string RootDir => _rootDir ??= FindRootDir();
+
+    /// <summary>
+    /// The demo folder the CLI operates on — the directory that holds
+    /// <c>demo.json</c>, the data connector, front-end, and workspace-definitions.
+    /// Resolved from <c>--source</c> (via <see cref="SetSourceDir"/>), then the
+    /// <c>DEMO_DIR</c> environment variable, and finally <see cref="RootDir"/> (so the
+    /// CLI keeps working from its own repo with no extra flags).
+    /// </summary>
+    public static string SourceDir =>
+        _sourceDirOverride
+        ?? (string.IsNullOrWhiteSpace(Get("DEMO_DIR")) ? null : Path.GetFullPath(Get("DEMO_DIR")!))
+        ?? RootDir;
+
+    /// <summary>Sets the demo folder from the <c>--source</c> option (null/empty clears it).</summary>
+    public static void SetSourceDir(string? dir)
+        => _sourceDirOverride = string.IsNullOrWhiteSpace(dir) ? null : Path.GetFullPath(dir);
 
     private static string FindRootDir()
     {
@@ -116,11 +134,11 @@ internal static class Repo
         }
     }
 
-    /// <summary>Project name detected from the single <c>*.sln</c> at the repo root.</summary>
+    /// <summary>Project name detected from the single <c>*.sln</c> in the demo folder.</summary>
     public static string DetectProjectName()
     {
-        var sln = Directory.EnumerateFiles(RootDir, "*.sln").FirstOrDefault()
-                  ?? throw new CliException($"No .sln file found in {RootDir}");
+        var sln = Directory.EnumerateFiles(SourceDir, "*.sln").FirstOrDefault()
+                  ?? throw new CliException($"No .sln file found in {SourceDir}");
         return Path.GetFileNameWithoutExtension(sln);
     }
 }
