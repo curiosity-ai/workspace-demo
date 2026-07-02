@@ -63,9 +63,41 @@ internal static class Proc
 
     public static void Run(string fileName, IEnumerable<string> args, string? workingDir)
     {
+        Out.Command(Describe(fileName, args, workingDir));
         var exit = RunRaw(fileName, args, workingDir, out _, capture: false);
         if (exit != 0)
-            throw new CliException($"Command failed ({exit}): {fileName} {string.Join(' ', args)}");
+            throw new CliException($"Command failed ({exit}): {Describe(fileName, args, workingDir: null)}");
+    }
+
+    /// <summary>
+    /// Renders a command line for logging, with token values redacted: the value
+    /// after <c>-t</c>/<c>--token</c>, and the value part of <c>NAME=VALUE</c> args
+    /// whose name mentions TOKEN (docker <c>-e</c> pairs).
+    /// </summary>
+    private static string Describe(string fileName, IEnumerable<string> args, string? workingDir)
+    {
+        var shown = new List<string> { Path.GetFileName(fileName) };
+        var redactNext = false;
+        foreach (var arg in args)
+        {
+            if (redactNext)
+            {
+                shown.Add("<redacted>");
+                redactNext = false;
+                continue;
+            }
+
+            redactNext = arg is "-t" or "--token";
+
+            var eq = arg.IndexOf('=');
+            if (eq > 0 && arg.AsSpan(0, eq).Contains("TOKEN", StringComparison.OrdinalIgnoreCase))
+                shown.Add(arg[..(eq + 1)] + "<redacted>");
+            else
+                shown.Add(arg.Contains(' ') ? $"\"{arg}\"" : arg);
+        }
+
+        var line = string.Join(' ', shown);
+        return workingDir is null ? line : $"{line}  (in {workingDir})";
     }
 
     /// <summary>

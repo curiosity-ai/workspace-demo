@@ -17,6 +17,9 @@ internal static class Out
 {
     public static void Step(string message) => Console.WriteLine(message);
 
+    /// <summary>Echoes an external command before it runs, shell-style.</summary>
+    public static void Command(string message) => Console.WriteLine($"$ {message}");
+
     public static void Info(string message) => Console.WriteLine(message);
 
     public static void Skip(string message) => Console.WriteLine($"Skipping: {message}");

@@ -12,9 +12,6 @@ namespace McpDemo.Cli;
 /// </summary>
 internal static class Workspace
 {
-    private const string CuriosityCliHint =
-        "Install Curiosity CLI: dotnet tool install --global Curiosity.CLI";
-
     /// <summary>Returns true if the workspace answers an HTTP request (replaces the curl probe).</summary>
     public static async Task<bool> IsReachableAsync(string url, int timeoutSeconds = 5)
     {
@@ -48,17 +45,17 @@ internal static class Workspace
 
     public static void UploadFrontEnd(string url, string interfaceToken, DemoManifest demo)
     {
-        Proc.Require("curiosity-cli", CuriosityCliHint);
+        var cli = CuriosityCli.EnsureInstalled();
         Out.Step($"Uploading front-end to {url} ...");
-        Proc.Run("curiosity-cli",
+        Proc.Run(cli,
             "upload-front-end", "-s", url, "-t", interfaceToken, "-p", demo.FrontEndOutputPath);
     }
 
     public static void UploadDefinitions(string url, string apiToken, DemoManifest demo)
     {
-        Proc.Require("curiosity-cli", CuriosityCliHint);
+        var cli = CuriosityCli.EnsureInstalled();
         Out.Step("Uploading workspace definitions (endpoints + config + NLP + search)...");
-        Proc.Run("curiosity-cli",
+        Proc.Run(cli,
             "import-workspace-definitions", "-s", url, "-t", apiToken,
             "--import-path", demo.WorkspaceDefinitionsPath, "--zip", "true");
     }
