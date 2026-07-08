@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace McpDemo.Cli;
@@ -80,16 +81,18 @@ internal sealed class DockerWorkspaceBackend : IWorkspaceBackend
 }
 
 /// <summary>
-/// Native backend — runs the workspace project directly with <c>dotnet run</c>, its data
-/// living in the project's own directory ("directly in the source dir"). The JWT signing
-/// key and any deployment-pinned tokens are set on the workspace process's environment
-/// before launch, so it validates them as signed bearer tokens (no UI login needed).
+/// Native backend — the workspace runs directly with <c>dotnet run</c> on its own project,
+/// its data living in the project's own directory. This backend does <b>not</b> launch the
+/// process itself: when the workspace isn't already answering on the port, it prints the
+/// exact <c>dotnet run</c> command (with the environment the pinned tokens need) for the
+/// user to run manually, then aborts. Once that process is up on the port, re-running the
+/// CLI reuses it (the reachability check in <see cref="WorkspaceLauncher.EnsureRunningAsync"/>).
 /// </summary>
 internal sealed class NativeWorkspaceBackend : IWorkspaceBackend
 {
     public string Name => "native (dotnet run)";
 
-    public async Task StartAsync(DemoManifest demo)
+    public Task StartAsync(DemoManifest demo)
     {
         var project = demo.WorkspacePath
             ?? throw new CliException(
@@ -100,65 +103,29 @@ internal sealed class NativeWorkspaceBackend : IWorkspaceBackend
         if (!File.Exists(project))
             throw new CliException($"Workspace project not found: {project}");
 
-        Proc.Require("dotnet", "Install .NET SDK 10+ from: https://dotnet.microsoft.com/download");
+        var url     = Repo.CuriosityUrl;
+        var envFile = Path.Combine(Repo.RootDir, ".env");
 
-        var url = Repo.CuriosityUrl;
-        var workingDir = Path.GetDirectoryName(project)!; // run the workspace in its own dir
-        var logFile = Path.Combine(workingDir, "workspace-native.log");
-        var timeoutSeconds = ParsePositiveInt(Repo.Get("CURIOSITY_STARTUP_TIMEOUT_SECONDS", "600"), 600);
+        // The env vars the workspace process needs so the pinned tokens validate as signed
+        // bearer tokens (no UI login). Referenced by name — sourcing .env exports the values,
+        // so nothing secret is printed to the console.
+        var envVars = new List<string>();
+        if (!Repo.IsPlaceholder(Repo.Get(Repo.JwtKeyVar)))
+            envVars.Add(Repo.JwtKeyVar);
+        envVars.AddRange(Repo.PinnedTokens().Select(t => t.Name));
 
-        var env = BuildEnv();
+        var envPrefix = envVars.Count == 0
+            ? string.Empty
+            : string.Join(' ', envVars.Select(v => $"{v}=\"${v}\"")) + " ";
 
-        Out.Step($"Starting native workspace from {project}");
-        Out.Info($"  working dir: {workingDir}");
-        Out.Info($"  logs:        {logFile}");
+        Out.Step($"Workspace not running at {url}; the native backend does not start it for you.");
+        Out.Info("Start it manually, wait until it answers, then re-run this command. To start it:");
+        Out.Info(string.Empty);
+        Out.Command($"set -a; source \"{envFile}\"; set +a");
+        Out.Command($"{envPrefix}dotnet run --project \"{project}\"");
+        Out.Info(string.Empty);
 
-        var process = Proc.StartDetached(
-            "dotnet", new[] { "run", "--project", project }, workingDir, env, logFile);
-
-        Out.Info($"Waiting for workspace to become ready (timeout: {timeoutSeconds}s)...");
-        var ready = await Workspace.WaitUntilReachableAsync(
-            url, timeoutSeconds, isAlive: () => !process.HasExited);
-
-        if (!ready)
-        {
-            if (process.HasExited)
-            {
-                Out.Error($"Native workspace process exited early (code {process.ExitCode}) before becoming ready.");
-                Workspace.DumpLogTail(logFile);
-                throw new CliException("Workspace process stopped during startup.");
-            }
-            throw new CliException(
-                $"Workspace did not become reachable in time at {url}. See {logFile}.");
-        }
-
-        Out.Info($"Native workspace is running at {url} (logs: {logFile}).");
+        throw new CliException(
+            $"Native workspace must be started manually — run the command above, wait until {url} responds, then re-run.");
     }
-
-    /// <summary>
-    /// The env vars the workspace process needs so the pinned tokens validate: the JWT
-    /// signing key and each set token. Mirrors what the docker backend passes via <c>-e</c>.
-    /// </summary>
-    private static Dictionary<string, string> BuildEnv()
-    {
-        var env = new Dictionary<string, string>();
-
-        var jwtKey = Repo.Get(Repo.JwtKeyVar);
-        if (!Repo.IsPlaceholder(jwtKey))
-        {
-            Out.Info($"  passing {Repo.JwtKeyVar} for signed-token validation");
-            env[Repo.JwtKeyVar] = jwtKey!;
-        }
-
-        foreach (var (name, value) in Repo.PinnedTokens())
-        {
-            Out.Info($"  pinning {name} for token-free access");
-            env[name] = value;
-        }
-
-        return env;
-    }
-
-    private static int ParsePositiveInt(string value, int fallback)
-        => int.TryParse(value, out var parsed) && parsed > 0 ? parsed : fallback;
 }

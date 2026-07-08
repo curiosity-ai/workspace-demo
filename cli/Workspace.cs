@@ -70,6 +70,20 @@ internal static class Workspace
     public static void RunDataConnector(DemoManifest demo)
     {
         Out.Step("Running data connector...");
+
+        // Bridge env vars for the connector subprocess (it inherits the CLI's environment):
+        //   CURIOSITY_API_TOKEN    — older connectors read this instead of MSK_LIBRARY_TOKEN
+        //   CURIOSITY_CONNECTOR_NAME — so the manifest's connectorName is actually used
+        // Only set when not already provided, so an explicit env value still wins.
+        var libraryToken = Repo.Get(Repo.LibraryTokenVar);
+        if (!Repo.IsPlaceholder(libraryToken) &&
+            string.IsNullOrWhiteSpace(Repo.Get("CURIOSITY_API_TOKEN")))
+            Environment.SetEnvironmentVariable("CURIOSITY_API_TOKEN", libraryToken);
+
+        if (!string.IsNullOrWhiteSpace(demo.ConnectorName) &&
+            string.IsNullOrWhiteSpace(Repo.Get("CURIOSITY_CONNECTOR_NAME")))
+            Environment.SetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME", demo.ConnectorName);
+
         // Run with the demo folder as the working directory so the connector resolves
         // its data files (relative paths) against the demo, not the CLI's own repo.
         Proc.Run("dotnet",
