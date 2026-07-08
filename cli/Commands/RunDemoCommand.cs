@@ -27,10 +27,9 @@ internal static class RunDemoCommand
                 $"Missing {Repo.LibraryTokenVar}. Set it in {Repo.RootDir}/.env\n" +
                 $"See {Repo.RootDir}/docs/API-KEYS.md");
 
-        if (!await Workspace.IsReachableAsync(url))
-            throw new CliException(
-                $"Workspace is not reachable at {url}\n" +
-                "Run `dotnet run --project cli/McpDemo.Cli.csproj -- init-workspace` first.");
+        // Start the workspace ourselves if nothing is running, so the JWT key + pinned
+        // tokens get set on it at launch. Backend selected by --backend / CURIOSITY_BACKEND.
+        await WorkspaceLauncher.EnsureRunningAsync(demo);
 
         Workspace.RunDataConnector(demo);
         Workspace.BuildFrontEnd(demo);

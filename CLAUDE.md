@@ -53,10 +53,13 @@ Pick an exact match from the output. Safe fallbacks that always exist: `Document
 ### Full deploy (recommended)
 
 ```bash
-docker compose up -d workspace                              # start workspace
 cp .env.example .env                                        # configure tokens
-dotnet run --project cli/McpDemo.Cli.csproj -- run-demo     # connector + build + upload everything
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo     # starts workspace + connector + build + upload everything
 ```
+
+`run-demo` **starts the workspace itself** when none is reachable (so the JWT key +
+pinned tokens get set on it at launch), then deploys. Choose how it starts with
+`--backend docker` (default) or `--backend native` — see [Workspace backend](#workspace-backend-docker--native).
 
 ### Running components individually
 
@@ -91,7 +94,7 @@ command via `dotnet run --project cli/McpDemo.Cli.csproj -- <command>`:
 | Command | What it does |
 |---|---|
 | `init-workspace` | Start local workspace Docker container, wait until ready |
-| `run-demo` (alias `deploy`) | Full deploy: connector → build → upload front-end → import definitions → **configure** |
+| `run-demo` (alias `deploy`) | Full deploy: **start workspace (if none running)** → connector → build → upload front-end → import definitions → **configure** |
 | `upload-front-end` | Build + upload front-end and workspace definitions (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
 | `configure` | Apply `workspace-config.json` (search / AI-search / facets / NLP / synonyms) via the workspace's existing admin endpoints |
@@ -126,6 +129,37 @@ The demo folder describes its own layout in a `demo.json` at its root:
 
 When `demo.json` is absent, the CLI falls back to the old convention (single `*.sln`
 name + fixed relative paths), so existing demos keep working with no manifest.
+
+### Workspace backend (docker / native)
+
+When a command needs a workspace and none is reachable, `run-demo` starts one. Which
+backend it uses is selected by `--backend` (global flag) or the `CURIOSITY_BACKEND`
+env var, defaulting to **docker**. Either way, `MSK_JWT_KEY` and the pinned `MSK_*_TOKEN`s
+are set on the workspace at launch, so the pinned tokens validate without a UI login.
+
+| Backend | How it starts | Notes |
+|---|---|---|
+| `docker` (default) | Reuses the `init-workspace` container logic (`docker run` with the tokens as `-e`). | Same behavior as before. |
+| `native` | `dotnet run --project <workspace>` in the project's own dir, tokens set as **process env**. | Requires a `workspace` field in `demo.json`. Detaches like `docker -d`; logs go to `workspace-native.log` next to the project. |
+
+```bash
+# Start the workspace natively and deploy against it:
+dotnet run --project cli/McpDemo.Cli.csproj -- run-demo --source ../technical-support --backend native
+```
+
+The native workspace is the `workspace` field in `demo.json` (optional; only needed for
+`--backend native`):
+
+```json
+{
+  "name": "Technical Support",
+  "dataConnector": "data-connector/TechnicalSupport.DataConnector.csproj",
+  "frontEnd": "custom-front-end/TechnicalSupport.FrontEnd.csproj",
+  "frontEndOutput": "custom-front-end/bin/Release/netstandard2.0/h5",
+  "workspaceDefinitions": "workspace-definitions",
+  "workspace": "../curiosity-workspace/Workspace.csproj"
+}
+```
 
 ### Fully-configured demos (`workspace-config.json`)
 
@@ -233,6 +267,7 @@ When adding or removing a field, update **all three places**:
 | Variable | Required | Purpose |
 |---|---|---|
 | `CURIOSITY_URL` | No (default: `http://localhost:8080/`) | Workspace URL |
+| `CURIOSITY_BACKEND` | No (default: `docker`) | How `run-demo` starts the workspace when none is running: `docker` or `native` (also `--backend`). |
 | `MSK_LIBRARY_TOKEN` | Yes | Bearer token for the library surface: data connector + endpoint/tool uploads. Read directly by the CLI and the connector subprocess. |
 | `MSK_INTERFACE_TOKEN` | Recommended | Bearer token for front-end upload |
 | `MSK_ENDPOINTS_TOKEN` | No | Bearer token for calling custom REST endpoints |

@@ -6,12 +6,25 @@ using System.Threading.Tasks;
 namespace McpDemo.Cli.Commands;
 
 /// <summary>
-/// Starts (or verifies) the local Curiosity Workspace Docker container and waits
-/// for it to answer HTTP. Port of <c>scripts/init-workspace.sh</c>.
+/// Starts (or verifies) a local Curiosity Workspace and waits for it to answer HTTP.
+/// Uses the selected backend (docker by default, or native via <c>--backend native</c>).
 /// </summary>
 internal static class InitWorkspaceCommand
 {
     public static async Task RunAsync()
+    {
+        // Start via the selected backend (docker reuses EnsureAsync below; native runs
+        // the demo's workspace project). The manifest supplies the native project path.
+        await WorkspaceLauncher.EnsureRunningAsync(DemoManifest.Load());
+        PrintNextSteps(Repo.CuriosityUrl);
+    }
+
+    /// <summary>
+    /// Starts (or verifies) the local Docker workspace and waits until it answers HTTP.
+    /// Shared by the <c>init-workspace</c> command and the docker workspace backend, so
+    /// <c>run-demo</c> can bring the workspace up before deploying.
+    /// </summary>
+    public static async Task EnsureAsync()
     {
         var url = Repo.CuriosityUrl;
         var containerName = Repo.Get("CURIOSITY_CONTAINER_NAME", "curiosity-init");
@@ -25,38 +38,28 @@ internal static class InitWorkspaceCommand
         if (await Workspace.IsReachableAsync(url))
         {
             Out.Info("Workspace is already responding.");
+            return;
         }
-        else
+
+        Out.Info("Workspace is not responding. Starting local Docker workspace...");
+        StartOrCreateContainer(containerName, storageDir, image);
+
+        Out.Info($"Waiting for workspace to become ready (timeout: {timeoutSeconds}s)...");
+        var ready = await Workspace.WaitUntilReachableAsync(
+            url, timeoutSeconds,
+            isAlive: () => !(ContainerExists(containerName) && !ContainerRunning(containerName)));
+
+        if (!ready)
         {
-            Out.Info("Workspace is not responding. Starting local Docker workspace...");
-            StartOrCreateContainer(containerName, storageDir, image);
-
-            var maxAttempts = Math.Max(1, timeoutSeconds / 2);
-            Out.Info($"Waiting for workspace to become ready (timeout: {timeoutSeconds}s)...");
-
-            var ready = false;
-            for (int i = 1; i <= maxAttempts; i++)
+            if (ContainerExists(containerName) && !ContainerRunning(containerName))
             {
-                if (await Workspace.IsReachableAsync(url))
-                {
-                    ready = true;
-                    break;
-                }
-                if (ContainerExists(containerName) && !ContainerRunning(containerName))
-                {
-                    Out.Error($"Container {containerName} stopped before workspace became ready.");
-                    Out.Error("Recent container logs:");
-                    Proc.Capture("docker", "logs", "--tail", "60", containerName);
-                    throw new CliException("Workspace container stopped during startup.");
-                }
-                await Task.Delay(TimeSpan.FromSeconds(2));
+                Out.Error($"Container {containerName} stopped before workspace became ready.");
+                Out.Error("Recent container logs:");
+                Proc.Capture("docker", "logs", "--tail", "60", containerName);
+                throw new CliException("Workspace container stopped during startup.");
             }
-
-            if (!ready)
-                throw new CliException($"Workspace did not become reachable in time at {url}.");
+            throw new CliException($"Workspace did not become reachable in time at {url}.");
         }
-
-        PrintNextSteps(url);
     }
 
     private static void StartOrCreateContainer(string containerName, string storageDir, string image)

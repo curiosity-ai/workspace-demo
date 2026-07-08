@@ -23,6 +23,15 @@ var sourceOption = new Option<string?>("--source", "-s")
 };
 root.Options.Add(sourceOption);
 
+// --backend <docker|native> : how to start the workspace when it isn't already running.
+// Defaults to the CURIOSITY_BACKEND env var, else docker.
+var backendOption = new Option<string?>("--backend", "-b")
+{
+    Description = "Workspace backend to start when none is running: docker (default) or native.",
+    Recursive = true,
+};
+root.Options.Add(backendOption);
+
 // init-project [name]
 var nameArgument = new Argument<string?>("name")
 {
@@ -71,9 +80,12 @@ root.Subcommands.Add(configure);
 
 return await root.Parse(args).InvokeAsync();
 
-// Set the demo folder from --source before a command runs.
+// Apply the global options (--source, --backend) before a command runs.
 void ApplySource(System.CommandLine.ParseResult parseResult)
-    => Repo.SetSourceDir(parseResult.GetValue(sourceOption));
+{
+    Repo.SetSourceDir(parseResult.GetValue(sourceOption));
+    Repo.SetBackend(parseResult.GetValue(backendOption));
+}
 
 // ── Error handling ──────────────────────────────────────────────────────────
 // Expected, user-facing failures (CliException) print their message and exit 1

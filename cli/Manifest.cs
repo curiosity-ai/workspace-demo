@@ -34,6 +34,13 @@ internal sealed record DemoManifest
     /// <summary>Optional path to the workspace-config.json applied by the configure step.</summary>
     public string? WorkspaceConfig { get; init; }
 
+    /// <summary>
+    /// Optional path to the workspace <c>.csproj</c> that the <c>native</c> backend runs
+    /// (<c>dotnet run --project …</c>) to start a workspace directly, without Docker.
+    /// Only required when using the native backend; the docker backend ignores it.
+    /// </summary>
+    public string? Workspace { get; init; }
+
     // ── Resolved absolute paths ──────────────────────────────────────────────────
 
     public string DataConnectorPath => Resolve(DataConnector);
@@ -42,6 +49,8 @@ internal sealed record DemoManifest
     public string WorkspaceDefinitionsPath => Resolve(WorkspaceDefinitions);
     public string? WorkspaceConfigPath =>
         string.IsNullOrWhiteSpace(WorkspaceConfig) ? null : Resolve(WorkspaceConfig!);
+    public string? WorkspacePath =>
+        string.IsNullOrWhiteSpace(Workspace) ? null : Resolve(Workspace!);
 
     private static string Resolve(string relative) =>
         Path.GetFullPath(Path.Combine(Repo.SourceDir, relative.Replace('\\', '/')));

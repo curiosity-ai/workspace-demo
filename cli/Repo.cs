@@ -37,6 +37,22 @@ internal static class Repo
     public static void SetSourceDir(string? dir)
         => _sourceDirOverride = string.IsNullOrWhiteSpace(dir) ? null : Path.GetFullPath(dir);
 
+    /// <summary>
+    /// Which backend starts the workspace when it isn't already running: <c>docker</c>
+    /// (default) or <c>native</c> (<c>dotnet run</c> on the demo's workspace project).
+    /// Resolved from <c>--backend</c> (via <see cref="SetBackend"/>), then the
+    /// <c>CURIOSITY_BACKEND</c> environment variable, defaulting to <c>docker</c>.
+    /// </summary>
+    public const string BackendVar = "CURIOSITY_BACKEND";
+    private static string? _backendOverride;
+
+    public static string Backend =>
+        _backendOverride ?? Get(BackendVar, "docker");
+
+    /// <summary>Sets the backend from the <c>--backend</c> option (null/empty clears it).</summary>
+    public static void SetBackend(string? backend)
+        => _backendOverride = string.IsNullOrWhiteSpace(backend) ? null : backend.Trim();
+
     private static string FindRootDir()
     {
         var dir = Directory.GetCurrentDirectory();

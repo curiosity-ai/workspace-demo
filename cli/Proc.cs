@@ -101,6 +101,70 @@ internal static class Proc
     }
 
     /// <summary>
+    /// Starts a long-running process (e.g. the native workspace) in the background and
+    /// returns immediately without waiting for it to exit. Output is redirected to
+    /// <paramref name="logFilePath"/> and <paramref name="env"/> values are set on the
+    /// child's environment. The process is detached from the CLI's stdio so it keeps
+    /// running after the CLI exits — the workspace equivalent of <c>docker run -d</c>.
+    /// </summary>
+    public static Process StartDetached(
+        string fileName, IEnumerable<string> args, string workingDir,
+        IDictionary<string, string> env, string logFilePath)
+    {
+        var resolved = Which(fileName) ?? fileName;
+        var argList = new List<string>(args);
+
+        var psi = new ProcessStartInfo
+        {
+            UseShellExecute = false,
+            WorkingDirectory = workingDir,
+        };
+        foreach (var kv in env)
+            psi.Environment[kv.Key] = kv.Value;
+
+        if (IsWindows)
+        {
+            // cmd waits on the child; redirect its combined output to the log file.
+            psi.FileName = "cmd.exe";
+            var inner = $"\"{resolved}\" {string.Join(' ', QuoteWindows(argList))} > \"{logFilePath}\" 2>&1";
+            psi.Arguments = $"/c \"{inner}\"";
+            psi.CreateNoWindow = true;
+        }
+        else
+        {
+            // exec replaces the shell with the target so the returned Process IS the
+            // workspace; output goes to the log file and stdin is detached (< /dev/null),
+            // so the orphaned process survives the CLI exiting.
+            psi.FileName = "/bin/sh";
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add($"exec \"$0\" \"$@\" > {SingleQuote(logFilePath)} 2>&1 < /dev/null");
+            psi.ArgumentList.Add(resolved);
+            foreach (var a in argList)
+                psi.ArgumentList.Add(a);
+        }
+
+        Out.Command($"{Path.GetFileName(fileName)} {string.Join(' ', argList)}  (in {workingDir}, logs -> {logFilePath})");
+        try
+        {
+            var process = new Process { StartInfo = psi };
+            process.Start();
+            return process;
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            throw new CliException($"Could not start '{fileName}': {ex.Message}");
+        }
+    }
+
+    private static string SingleQuote(string s) => "'" + s.Replace("'", "'\\''") + "'";
+
+    private static IEnumerable<string> QuoteWindows(IEnumerable<string> args)
+    {
+        foreach (var a in args)
+            yield return a.Contains(' ') ? $"\"{a}\"" : a;
+    }
+
+    /// <summary>
     /// Runs a command capturing stdout. Returns the exit code and trimmed output.
     /// Used for short docker queries (ps, inspect).
     /// </summary>

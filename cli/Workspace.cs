@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -24,6 +25,45 @@ internal static class Workspace
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Polls <paramref name="url"/> every 2s until it answers or the timeout elapses.
+    /// If <paramref name="isAlive"/> is supplied and returns false (the process/container
+    /// died), waiting stops early and returns false.
+    /// </summary>
+    public static async Task<bool> WaitUntilReachableAsync(
+        string url, int timeoutSeconds, Func<bool>? isAlive = null)
+    {
+        var maxAttempts = Math.Max(1, timeoutSeconds / 2);
+        for (int i = 1; i <= maxAttempts; i++)
+        {
+            if (await IsReachableAsync(url))
+                return true;
+            if (isAlive != null && !isAlive())
+                return false;
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+        return false;
+    }
+
+    /// <summary>Prints the last <paramref name="lines"/> lines of a log file (best effort).</summary>
+    public static void DumpLogTail(string logFile, int lines = 60)
+    {
+        try
+        {
+            if (!File.Exists(logFile))
+                return;
+            var all = File.ReadAllLines(logFile);
+            var start = Math.Max(0, all.Length - lines);
+            Out.Error($"--- last {all.Length - start} lines of {logFile} ---");
+            for (int i = start; i < all.Length; i++)
+                Out.Error(all[i]);
+        }
+        catch
+        {
+            // Best effort — a missing/locked log file must not mask the real error.
         }
     }
 
