@@ -27,7 +27,7 @@ skill.
 Run one:
 ```bash
 cd recipes/connectors/CsvSample
-CURIOSITY_API_TOKEN=<token> dotnet run            # ingest into the workspace
+MSK_LIBRARY_TOKEN=<token> dotnet run            # ingest into the workspace
 RECIPE_SMOKE=1 dotnet run                          # parse only, don't touch the graph
 ```
 Each has its own `README.md` with the schema, env vars, and sample Shell queries.

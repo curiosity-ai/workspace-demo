@@ -137,9 +137,9 @@ optional `workspace-config.json` and applies those settings by calling the
 workspace's **existing** admin endpoints (`/api/index/new`, `/api/search/...`,
 `/api/nlp/...`, `/api/aisearch/preferences`) — no endpoint is added to the workspace.
 Each item is best-effort and non-fatal; failures are reported with a "configure
-manually in the admin UI" hint. The token in `CURIOSITY_API_TOKEN` (or the pinned
-`MSK_LIBRARY_TOKEN`) must be created by a **system-admin** user for the admin calls to
-be authorized. See a full example in `workspace-config.json` (this repo) and in
+manually in the admin UI" hint. The `MSK_LIBRARY_TOKEN` must be created by a
+**system-admin** user for the admin calls to be authorized. See a full example in
+`workspace-config.json` (this repo) and in
 `../technical-support/workspace-config.json`.
 
 ### Docker Compose
@@ -233,10 +233,16 @@ When adding or removing a field, update **all three places**:
 | Variable | Required | Purpose |
 |---|---|---|
 | `CURIOSITY_URL` | No (default: `http://localhost:8080/`) | Workspace URL |
-| `CURIOSITY_API_TOKEN` | Yes (or `MSK_LIBRARY_TOKEN`) | Data connector + endpoint/tool uploads |
-| `INTERFACE_UPLOAD_TOKEN` | Recommended (or `MSK_INTERFACE_TOKEN`) | Front-end upload |
-| `MSK_LIBRARY_TOKEN` / `MSK_INTERFACE_TOKEN` / `MSK_ENDPOINTS_TOKEN` | No | Deployment-pinned bearer tokens. When set, `init-workspace`/Compose pass them to the workspace container so it accepts the fixed values — no UI login to mint a token. The CLI uses the library/interface tokens as `CURIOSITY_API_TOKEN`/`INTERFACE_UPLOAD_TOKEN` when those are unset. |
+| `MSK_LIBRARY_TOKEN` | Yes | Bearer token for the library surface: data connector + endpoint/tool uploads. Read directly by the CLI and the connector subprocess. |
+| `MSK_INTERFACE_TOKEN` | Recommended | Bearer token for front-end upload |
+| `MSK_ENDPOINTS_TOKEN` | No | Bearer token for calling custom REST endpoints |
+| `MSK_JWT_KEY` | No | Signing key the server derives its token-verification key from (falls back to the graph name when unset). `init-workspace`/Compose pass it to the workspace container. Set it only when **minting** the tokens above (`curiosity-cli generate-jwt-key` / `mint-token`); leave empty when the tokens were created in the admin UI. When set, it must match the key the tokens were minted with, or the server rejects them. |
 | `OPENAI_API_KEY` | No | Only if workspace AI provider requires it |
+
+The three `MSK_*_TOKEN`s are the bearer tokens the CLI and data connector use, one per
+surface — whether **minted** with the CLI (`init-workspace`/Compose pass them to the
+container so it accepts them with no UI login) or **created** in the admin UI. Minted
+tokens are genuine signed JWTs the server validates by signature + surface.
 
 ## Front-End Cross-Platform Notes
 

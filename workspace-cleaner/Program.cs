@@ -7,13 +7,13 @@ using Curiosity.Library;
 LoadDotEnv();
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
-var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");
+var apiToken      = Environment.GetEnvironmentVariable("MSK_LIBRARY_TOKEN");
 var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "Workspace Cleaner";
 
-if (string.IsNullOrWhiteSpace(apiToken) || apiToken == "replace-with-api-token")
+if (string.IsNullOrWhiteSpace(apiToken))
 {
-    Console.Error.WriteLine("Missing CURIOSITY_API_TOKEN.");
-    Console.Error.WriteLine("Create a .env file at the repo root (copy from .env.example) and set CURIOSITY_API_TOKEN.");
+    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN.");
+    Console.Error.WriteLine("Create a .env file at the repo root (copy from .env.example) and set MSK_LIBRARY_TOKEN.");
     return;
 }
 

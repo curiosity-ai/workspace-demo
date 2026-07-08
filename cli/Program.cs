@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using McpDemo.Cli;
 using McpDemo.Cli.Commands;
 
-// Load .env from the repo root so every command sees CURIOSITY_URL, tokens, etc.
-// (mirrors the `source .env` step the shell scripts performed), then promote any
-// deployment-pinned tokens (MSK_*) so commands can deploy without a UI-minted token.
+// Load .env from the repo root so every command sees CURIOSITY_URL, the MSK_* tokens,
+// etc. (mirrors the `source .env` step the shell scripts performed). The MSK_LIBRARY /
+// MSK_INTERFACE tokens are the tokens the upload commands and the connector subprocess
+// read directly — whether minted with MSK_JWT_KEY or created in the workspace UI.
 Repo.LoadDotEnv();
-Repo.ResolveTokens();
 
 var root = new RootCommand(
     "Curiosity Workspace CLI — setup and deploy a workspace from the command line.");

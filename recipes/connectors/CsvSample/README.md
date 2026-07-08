@@ -47,7 +47,7 @@ Composite keys (`Department`, `City`) keep same-named entities distinct across p
 
 ```bash
 export CURIOSITY_URL=http://localhost:8080/
-export CURIOSITY_API_TOKEN=<token from "Manage → API integrations">
+export MSK_LIBRARY_TOKEN=<token from "Manage → API integrations">
 
 cd CsvSample
 dotnet run

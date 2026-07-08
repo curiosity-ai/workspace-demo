@@ -73,7 +73,7 @@ Fix any compilation errors before proceeding.
 
 ### 6. Run the data connector
 ```bash
-source .env && CURIOSITY_URL=$CURIOSITY_URL CURIOSITY_API_TOKEN=$CURIOSITY_API_TOKEN \
+source .env && CURIOSITY_URL=$CURIOSITY_URL MSK_LIBRARY_TOKEN=$MSK_LIBRARY_TOKEN \
   dotnet run --project data-connector/McpDemo.DataConnector.csproj
 ```
 The connector will print counts for each node type when finished.
@@ -87,14 +87,14 @@ Fix any compilation errors (common issues: invalid UIcons values, stale node fil
 Then upload:
 ```bash
 source .env && curiosity-cli upload-front-end \
-  -s "$CURIOSITY_URL" -t "$INTERFACE_UPLOAD_TOKEN" \
+  -s "$CURIOSITY_URL" -t "$MSK_INTERFACE_TOKEN" \
   -p custom-front-end/bin/Release/netstandard2.0/h5/
 ```
 
 ### 8. Upload workspace definitions
 ```bash
 source .env && curiosity-cli import-workspace-definitions \
-  -s "$CURIOSITY_URL" -t "$CURIOSITY_API_TOKEN" \
+  -s "$CURIOSITY_URL" -t "$MSK_LIBRARY_TOKEN" \
   --import-path workspace-definitions --zip true
 ```
 

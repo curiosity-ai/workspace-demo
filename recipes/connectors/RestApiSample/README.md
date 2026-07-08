@@ -80,7 +80,7 @@ public interface IRestApiSource
 ## Running
 
 ```bash
-export CURIOSITY_API_TOKEN=<workspace token>
+export MSK_LIBRARY_TOKEN=<workspace token>
 cd RestApiSample
 
 # Local mode — default, works out of the box:

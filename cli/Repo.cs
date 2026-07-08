@@ -92,36 +92,18 @@ internal static class Repo
     public static bool IsPlaceholder(string? value)
         => string.IsNullOrWhiteSpace(value) || value!.StartsWith("replace-with-");
 
-    // ── Deployment-pinned tokens ────────────────────────────────────────────────
-    // When these are set, the workspace container accepts the exact value as a
-    // valid bearer token for the matching surface, so deploys can run from scratch
-    // without first logging into the admin UI to mint a token.
+    // ── JWT signing key + deployment-pinned tokens ──────────────────────────────
+    // When these are set, the workspace accepts the pinned tokens as valid bearer
+    // tokens for the matching surface, so deploys can run from scratch without first
+    // logging into the admin UI to mint a token. The server validates each pinned
+    // token's JWT signature (an arbitrary string is rejected), deriving its key from
+    // MSK_JWT_KEY — so that same key must be passed to the container and used to mint
+    // the tokens (curiosity-cli mint-token -k $MSK_JWT_KEY).
 
+    public const string JwtKeyVar         = "MSK_JWT_KEY";         // signing key for the pinned tokens
     public const string LibraryTokenVar   = "MSK_LIBRARY_TOKEN";   // graph + definitions uploads
     public const string InterfaceTokenVar = "MSK_INTERFACE_TOKEN"; // front-end upload
     public const string EndpointsTokenVar = "MSK_ENDPOINTS_TOKEN"; // calling custom REST endpoints
-
-    /// <summary>
-    /// Promotes the deployment-pinned tokens into the standard token variables when
-    /// the latter are unset/placeholder, so the connector subprocess and the upload
-    /// commands can use the pinned values without anyone minting a token in the UI.
-    /// A real (non-placeholder) explicit token always wins over the pinned one.
-    /// </summary>
-    public static void ResolveTokens()
-    {
-        Promote("CURIOSITY_API_TOKEN", LibraryTokenVar);
-        Promote("INTERFACE_UPLOAD_TOKEN", InterfaceTokenVar);
-
-        static void Promote(string targetVar, string pinnedVar)
-        {
-            if (!IsPlaceholder(Environment.GetEnvironmentVariable(targetVar)))
-                return; // an explicit token is already set — respect it
-            var pinned = Environment.GetEnvironmentVariable(pinnedVar);
-            if (IsPlaceholder(pinned))
-                return; // no usable pinned token
-            Environment.SetEnvironmentVariable(targetVar, pinned);
-        }
-    }
 
     /// <summary>The pinned tokens that are actually set, as (name, value) pairs.</summary>
     public static IEnumerable<(string Name, string Value)> PinnedTokens()

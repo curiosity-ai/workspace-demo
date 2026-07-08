@@ -10,14 +10,14 @@ internal static class UploadFrontEndCommand
     public static void Run()
     {
         var url = Repo.CuriosityUrl;
-        var interfaceToken = Repo.Get("INTERFACE_UPLOAD_TOKEN");
-        var apiToken = Repo.Get("CURIOSITY_API_TOKEN");
+        var interfaceToken = Repo.Get(Repo.InterfaceTokenVar);
+        var apiToken = Repo.Get(Repo.LibraryTokenVar);
 
         Proc.Require("dotnet", "Install .NET SDK 10+ from: https://dotnet.microsoft.com/download");
 
         if (Repo.IsPlaceholder(interfaceToken))
             throw new CliException(
-                $"Missing INTERFACE_UPLOAD_TOKEN. Set it in {Repo.RootDir}/.env\n" +
+                $"Missing {Repo.InterfaceTokenVar}. Set it in {Repo.RootDir}/.env\n" +
                 "Generate one in the workspace admin UI: Settings > Tokens > New > Interface Upload");
 
         var demo = DemoManifest.Load();
@@ -29,6 +29,6 @@ internal static class UploadFrontEndCommand
         if (!Repo.IsPlaceholder(apiToken))
             Workspace.UploadDefinitions(url, apiToken!, demo);
         else
-            Out.Skip("workspace definitions upload (CURIOSITY_API_TOKEN not set).");
+            Out.Skip($"workspace definitions upload ({Repo.LibraryTokenVar} not set).");
     }
 }

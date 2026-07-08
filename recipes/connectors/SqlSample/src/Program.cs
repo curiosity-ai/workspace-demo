@@ -5,7 +5,7 @@ using Curiosity.Library.Recipes;
 using Microsoft.Extensions.Logging;
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
-var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");
+var apiToken      = Environment.GetEnvironmentVariable("MSK_LIBRARY_TOKEN");
 var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "SQL Sample (Universities)";
 var dbPath        = Environment.GetEnvironmentVariable("RECIPE_DB_PATH")
                     ?? Path.Combine(AppContext.BaseDirectory, "data", "universities.db");
@@ -14,7 +14,7 @@ var seedPath      = Environment.GetEnvironmentVariable("RECIPE_SEED_SQL")
 
 if (string.IsNullOrWhiteSpace(apiToken))
 {
-    Console.Error.WriteLine("Missing CURIOSITY_API_TOKEN.");
+    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN.");
     return;
 }
 

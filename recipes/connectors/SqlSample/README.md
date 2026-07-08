@@ -72,7 +72,7 @@ The SQL strings and projections in `UniversitiesIngest.cs` are unchanged.
 ## Running
 
 ```bash
-export CURIOSITY_API_TOKEN=<workspace token>
+export MSK_LIBRARY_TOKEN=<workspace token>
 cd SqlSample
 dotnet run                     # seeds data/universities.db on first run
 ```

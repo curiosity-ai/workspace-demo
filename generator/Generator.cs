@@ -246,12 +246,12 @@ internal static class Generator
         sb.AppendLine($"using static {ns}.DataConnector.Schema;");
         sb.AppendLine();
         sb.AppendLine("var workspaceUrl  = Environment.GetEnvironmentVariable(\"CURIOSITY_URL\")            ?? \"http://localhost:8080/\";");
-        sb.AppendLine("var apiToken      = Environment.GetEnvironmentVariable(\"CURIOSITY_API_TOKEN\");");
+        sb.AppendLine("var apiToken      = Environment.GetEnvironmentVariable(\"MSK_LIBRARY_TOKEN\");");
         sb.AppendLine($"var connectorName = Environment.GetEnvironmentVariable(\"CURIOSITY_CONNECTOR_NAME\") ?? \"{workspaceName}\";");
         sb.AppendLine();
-        sb.AppendLine("if (string.IsNullOrWhiteSpace(apiToken) || apiToken == \"replace-with-api-token\")");
+        sb.AppendLine("if (string.IsNullOrWhiteSpace(apiToken))");
         sb.AppendLine("{");
-        sb.AppendLine("    Console.Error.WriteLine(\"Missing CURIOSITY_API_TOKEN. See .env for setup\");");
+        sb.AppendLine("    Console.Error.WriteLine(\"Missing MSK_LIBRARY_TOKEN. See .env for setup\");");
         sb.AppendLine("    return;");
         sb.AppendLine("}");
         sb.AppendLine();

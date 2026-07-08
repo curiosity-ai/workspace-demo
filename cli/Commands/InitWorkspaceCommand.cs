@@ -86,8 +86,18 @@ internal static class InitWorkspaceCommand
                 "-v", $"{storageDir}:/data/",
                 "-e", "storage=/data/curiosity",
             };
-            // Pass any deployment-pinned tokens so the workspace accepts the fixed
-            // values as valid bearer tokens — no UI login needed to mint one.
+            // Pass the JWT signing key so the pinned tokens (minted with it) validate.
+            var jwtKey = Repo.Get(Repo.JwtKeyVar);
+            if (!Repo.IsPlaceholder(jwtKey))
+            {
+                Out.Info($"  passing {Repo.JwtKeyVar} for signed-token validation");
+                runArgs.Add("-e");
+                runArgs.Add($"{Repo.JwtKeyVar}={jwtKey}");
+            }
+            // Pass any deployment-pinned tokens so the workspace accepts them as valid
+            // bearer tokens — no UI login needed to mint one. Each must be a genuine
+            // signed JWT minted for its surface with MSK_JWT_KEY (the server validates
+            // the signature); the key above must match the one used to mint them.
             foreach (var (name, value) in Repo.PinnedTokens())
             {
                 Out.Info($"  pinning {name} for token-free access");
@@ -128,9 +138,9 @@ internal static class InitWorkspaceCommand
             Next steps:
             1. Open the workspace in your browser and sign in (default: admin/admin for fresh local setup).
             2. Finish the initial workspace setup wizard.
-            3. Generate API tokens in the admin UI:
-               - API token -> set CURIOSITY_API_TOKEN in .env
-               - Interface upload token (optional) -> set INTERFACE_UPLOAD_TOKEN in .env
+            3. Generate tokens (mint with `curiosity-cli mint-token -k $MSK_JWT_KEY`, or in the admin UI):
+               - Library token -> set MSK_LIBRARY_TOKEN in .env
+               - Interface upload token (optional) -> set MSK_INTERFACE_TOKEN in .env
             4. If .env does not exist, create it:
                cp .env.example .env
             5. Run the full deploy:

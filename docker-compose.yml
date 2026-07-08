@@ -9,8 +9,15 @@ services:
       storage: /data/curiosity
       # Disable .NET ResourceMonitoring: cgroup v1 paths don't exist on cgroup v2 hosts (Docker Desktop on macOS)
       MSK_DISABLE_RESOURCE_MONITORING: "true"
+      # JWT signing key: the server derives its token-verification key from this
+      # (falling back to the graph name when unset). It MUST match the key used to
+      # mint the pinned tokens below (curiosity-cli mint-token -k $MSK_JWT_KEY),
+      # otherwise the server rejects them as invalid signatures.
+      MSK_JWT_KEY: ${MSK_JWT_KEY:-}
       # Deployment-pinned tokens: when set (in .env / shell), the workspace accepts
-      # these exact values as valid bearer tokens, so deploys need no UI login.
+      # these as valid bearer tokens for each surface, so deploys need no UI login.
+      # Each must be a genuine signed JWT minted for its surface with MSK_JWT_KEY
+      # (an arbitrary string is rejected) — see .env.example / docs/API-KEYS.md.
       MSK_LIBRARY_TOKEN: ${MSK_LIBRARY_TOKEN:-}
       MSK_INTERFACE_TOKEN: ${MSK_INTERFACE_TOKEN:-}
       MSK_ENDPOINTS_TOKEN: ${MSK_ENDPOINTS_TOKEN:-}

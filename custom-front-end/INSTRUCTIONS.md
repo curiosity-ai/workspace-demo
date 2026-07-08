@@ -15,7 +15,7 @@ Output goes to `custom-front-end/bin/Release/netstandard2.0/h5/`.
 ```bash
 curiosity-cli upload-front-end \
   -s http://localhost:8080/ \
-  -t $INTERFACE_UPLOAD_TOKEN \
+  -t $MSK_INTERFACE_TOKEN \
   -p custom-front-end/bin/Release/netstandard2.0/h5
 ```
 

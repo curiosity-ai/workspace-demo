@@ -8,7 +8,7 @@ The data connector pushes the graph schema and data into the workspace.
 dotnet run --project data-connector/McpDemo.DataConnector.csproj
 ```
 
-Requires `CURIOSITY_API_TOKEN` in `.env` and the workspace running at `CURIOSITY_URL`.
+Requires `MSK_LIBRARY_TOKEN` in `.env` and the workspace running at `CURIOSITY_URL`.
 
 ## Structure
 

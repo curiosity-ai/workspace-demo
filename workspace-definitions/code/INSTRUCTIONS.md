@@ -16,7 +16,7 @@ with `curiosity-cli`. Each script has direct, in-process access to the graph
 
 ```bash
 # Upload everything in this folder (endpoints + scheduled tasks + ChatAI tools)
-curiosity-cli import-workspace-definitions -s http://localhost:8080/ -t $CURIOSITY_API_TOKEN \
+curiosity-cli import-workspace-definitions -s http://localhost:8080/ -t $MSK_LIBRARY_TOKEN \
   --import-path workspace-definitions --zip true
 ```
 

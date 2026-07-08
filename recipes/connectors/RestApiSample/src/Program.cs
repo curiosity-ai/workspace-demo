@@ -5,7 +5,7 @@ using Curiosity.Library.Recipes;
 using Microsoft.Extensions.Logging;
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
-var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");
+var apiToken      = Environment.GetEnvironmentVariable("MSK_LIBRARY_TOKEN");
 var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "REST API Sample (Courses)";
 var apiBaseUrl    = Environment.GetEnvironmentVariable("RECIPE_API_BASE_URL");
 var apiBearer     = Environment.GetEnvironmentVariable("RECIPE_API_TOKEN");
@@ -14,7 +14,7 @@ var localRoot     = Environment.GetEnvironmentVariable("RECIPE_LOCAL_ROOT")
 
 if (string.IsNullOrWhiteSpace(apiToken))
 {
-    Console.Error.WriteLine("Missing CURIOSITY_API_TOKEN.");
+    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN.");
     return;
 }
 

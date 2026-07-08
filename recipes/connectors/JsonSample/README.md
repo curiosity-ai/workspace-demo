@@ -63,7 +63,7 @@ Skill → Skill edges (prereqs, related) reference skills that may not have been
 ## Running
 
 ```bash
-export CURIOSITY_API_TOKEN=<workspace token>
+export MSK_LIBRARY_TOKEN=<workspace token>
 cd JsonSample
 dotnet run
 ```

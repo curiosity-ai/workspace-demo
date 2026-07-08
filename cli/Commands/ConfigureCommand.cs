@@ -31,10 +31,10 @@ internal static class ConfigureCommand
         }
 
         var url = Repo.CuriosityUrl;
-        var apiToken = Repo.Get("CURIOSITY_API_TOKEN");
+        var apiToken = Repo.Get(Repo.LibraryTokenVar);
         if (Repo.IsPlaceholder(apiToken))
             throw new CliException(
-                "Missing CURIOSITY_API_TOKEN (must be an admin-created library token).\n" +
+                $"Missing {Repo.LibraryTokenVar} (must be a system-admin library token).\n" +
                 $"Set it in {Repo.RootDir}/.env — see {Repo.RootDir}/docs/API-KEYS.md");
 
         var baseUrl = url.EndsWith("/", StringComparison.Ordinal) ? url : url + "/";

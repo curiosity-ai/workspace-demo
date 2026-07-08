@@ -130,13 +130,13 @@ using McpDemo.DataConnector;
 using static McpDemo.DataConnector.Schema;
 
 var workspaceUrl  = Environment.GetEnvironmentVariable("CURIOSITY_URL")            ?? "http://localhost:8080/";
-var apiToken      = Environment.GetEnvironmentVariable("CURIOSITY_API_TOKEN");
+var apiToken      = Environment.GetEnvironmentVariable("MSK_LIBRARY_TOKEN");
 var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME") ?? "Medicine Explorer";
 var smoke         = Environment.GetEnvironmentVariable("RECIPE_SMOKE") == "1";
 
 if (!smoke && string.IsNullOrWhiteSpace(apiToken))
 {
-    Console.Error.WriteLine("Missing CURIOSITY_API_TOKEN. Set RECIPE_SMOKE=1 to dry-run without a workspace.");
+    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN. Set RECIPE_SMOKE=1 to dry-run without a workspace.");
     return;
 }
 
@@ -219,7 +219,7 @@ queries in the connector's README.
 | Variable | Default | Purpose |
 |---|---|---|
 | `CURIOSITY_URL` | `http://localhost:8080/` | Workspace URL |
-| `CURIOSITY_API_TOKEN` | — | **Required** (Manage → API integrations → Create API Token) |
+| `MSK_LIBRARY_TOKEN` | — | **Required** (Manage → API integrations → Create API Token) |
 | `CURIOSITY_CONNECTOR_NAME` | per-connector | Connector identity in the UI |
 | `RECIPE_SMOKE` | unset | `1` = parse input only, skip graph commits (iterate on parsers offline) |
 | `RECIPE_MAX_ROWS` / `_MAX_FILES` | `int.MaxValue` | Cap input for fast iteration |

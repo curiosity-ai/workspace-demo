@@ -9,11 +9,11 @@ internal static class UploadEndpointsCommand
     public static void Run()
     {
         var url = Repo.CuriosityUrl;
-        var apiToken = Repo.Get("CURIOSITY_API_TOKEN");
+        var apiToken = Repo.Get(Repo.LibraryTokenVar);
 
         if (Repo.IsPlaceholder(apiToken))
             throw new CliException(
-                $"Missing CURIOSITY_API_TOKEN. Set it in {Repo.RootDir}/.env\n" +
+                $"Missing {Repo.LibraryTokenVar}. Set it in {Repo.RootDir}/.env\n" +
                 $"See {Repo.RootDir}/docs/API-KEYS.md");
 
         Workspace.UploadDefinitions(url, apiToken!, DemoManifest.Load());

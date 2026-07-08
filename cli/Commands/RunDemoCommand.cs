@@ -16,15 +16,15 @@ internal static class RunDemoCommand
         Out.Info($"Starting Curiosity Workspace deploy for '{demo.Name}' (source: {Repo.SourceDir})...");
 
         var url = Repo.CuriosityUrl;
-        var apiToken = Repo.Get("CURIOSITY_API_TOKEN");
-        var interfaceToken = Repo.Get("INTERFACE_UPLOAD_TOKEN");
+        var apiToken = Repo.Get(Repo.LibraryTokenVar);
+        var interfaceToken = Repo.Get(Repo.InterfaceTokenVar);
 
         Proc.Require("dotnet", "Install .NET SDK 10+ from: https://dotnet.microsoft.com/download");
         Proc.Require("h5", "Install h5 compiler: dotnet tool install --global h5-compiler");
 
         if (Repo.IsPlaceholder(apiToken))
             throw new CliException(
-                $"Missing CURIOSITY_API_TOKEN. Set it in {Repo.RootDir}/.env\n" +
+                $"Missing {Repo.LibraryTokenVar}. Set it in {Repo.RootDir}/.env\n" +
                 $"See {Repo.RootDir}/docs/API-KEYS.md");
 
         if (!await Workspace.IsReachableAsync(url))
@@ -41,7 +41,7 @@ internal static class RunDemoCommand
         }
         else
         {
-            Out.Skip("front-end upload (INTERFACE_UPLOAD_TOKEN not set).");
+            Out.Skip($"front-end upload ({Repo.InterfaceTokenVar} not set).");
             Out.Info($"You can upload manually from: {demo.FrontEndOutputPath}");
         }
 
