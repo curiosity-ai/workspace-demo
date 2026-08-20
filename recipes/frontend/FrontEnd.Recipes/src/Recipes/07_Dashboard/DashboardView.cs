@@ -81,12 +81,13 @@ namespace FrontEnd.Recipes.Recipes._07_Dashboard
                 chart.PT(8)
             ).P(16)).MinWidth(360.px()).M(8);
 
+        // Plotly.H5 has no double overload for x/y - project to float at the call site.
         private static IComponent LineChart(string[] x, double[] series1, double[] series2)
         {
             return Plotly(
                 Plot.traces(
-                    Traces.scatter(Scatter.x(x), Scatter.y(series1), Scatter.name("Opened"),   Scatter.mode(Scatter.Mode.lines(), Scatter.Mode.markers())),
-                    Traces.scatter(Scatter.x(x), Scatter.y(series2), Scatter.name("Resolved"), Scatter.mode(Scatter.Mode.lines(), Scatter.Mode.markers()))
+                    Traces.scatter(Scatter.x(x), Scatter.y(series1.Select(v => (float)v)), Scatter.name("Opened"),   Scatter.mode(Scatter.Mode.lines(), Scatter.Mode.markers())),
+                    Traces.scatter(Scatter.x(x), Scatter.y(series2.Select(v => (float)v)), Scatter.name("Resolved"), Scatter.mode(Scatter.Mode.lines(), Scatter.Mode.markers()))
                 ),
                 Plot.layout(
                     Layout.autosize(true),
@@ -104,7 +105,7 @@ namespace FrontEnd.Recipes.Recipes._07_Dashboard
         {
             return Plotly(
                 Plot.traces(
-                    Traces.bar(Bar.x(x), Bar.y(y), Bar.Orientation.v())
+                    Traces.bar(Bar.x(x), Bar.y(y.Select(v => (float)v)), Bar.Orientation.v())
                 ),
                 Plot.layout(
                     Layout.autosize(true),

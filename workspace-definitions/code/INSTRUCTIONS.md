@@ -57,7 +57,7 @@ Plain `.cs` files: a header of `[endpoint: ...]` attributes, then a script body.
 [endpoint: Curiosity.Endpoints.Path("hello")]
 [endpoint: Curiosity.Endpoints.AccessMode("AllUsers")]   // Unrestricted | AllUsers | AdminOnly
 
-// In scope: Graph, Q(), Body, CurrentUser, Header, ChatAI, Logger, CancellationToken, …
+// In scope: Graph, Q(), Body, CurrentUser, Headers, ChatAI, Logger, CancellationToken, …
 return "Hello World";
 ```
 

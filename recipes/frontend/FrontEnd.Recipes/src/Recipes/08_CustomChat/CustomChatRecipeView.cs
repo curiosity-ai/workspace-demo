@@ -114,7 +114,7 @@ namespace FrontEnd.Recipes.Recipes._08_CustomChat
             return true; // we rendered our own examples, don't fall through to the default ones
         }
 
-        private static IEnumerable<MessageCommand> BuildMessageCommands(CurrentChat chat, ChatMessage message)
+        private static IEnumerable<MessageCommand> BuildMessageCommands(CurrentChat chat, Mosaik.Schema.ChatMessage message)
         {
             if (message.Author == FixedUIDs.AssistantAuthor)
             {

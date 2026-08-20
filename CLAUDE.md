@@ -40,7 +40,7 @@ Runnable counterparts to the skills live in [`recipes/`](recipes/) — `connecto
 
 **Never guess UIcons values.** The h5/Tesserae compiler will fail with a hard error if an icon name does not exist in the enum.
 
-The full list of **4,906 valid names** is in `docs/UIcons.txt` (one per line, alphabetically sorted).
+The full list of **5,372 valid names** is in `docs/UIcons.txt` (one per line, alphabetically sorted).
 
 Before picking any icon, search it:
 ```bash
@@ -223,6 +223,39 @@ using Node = Mosaik.Schema.Node;
 
 Views implement `IComponent`. Renderers implement `INodeRenderer` + `INodeTableRenderer` (auto-discovered by Mosaik).
 
+#### Pinned package set, and the pending h5 → Transpose migration
+
+Both front-end projects (`custom-front-end/`, `recipes/frontend/`) pin the newest
+**published** packages: `Mosaik.FrontEnd*` `26.6.1378`, `Tesserae` `2026.6.66910`,
+h5 SDK `h5.Target/26.3.64912`. Building needs the h5 compiler on `PATH`:
+
+```bash
+dotnet tool install --global h5-compiler   # provides `h5`
+export PATH="$PATH:$HOME/.dotnet/tools"
+```
+
+The Mosaik repo's own front-end has since moved off h5 to the **Transpose**
+compiler (`tps`), but the `Mosaik.FrontEnd*` packages on nuget.org have not been
+republished since that move — `26.6.1378` is still an h5 build (its nuspec depends
+on `h5` / `h5.core` / `h5.newtonsoft.json`). **So this starter stays on h5**: there
+is no Transpose-based `Mosaik.FrontEnd` to consume yet.
+
+When those packages do ship, the migration is mechanical:
+
+| h5 | Transpose |
+|---|---|
+| `Sdk="h5.Target/…"` | `Sdk="Transpose.Build.Target/…"` |
+| `h5` + `h5.core` + `h5.Newtonsoft.Json` | `Transpose.BCL` + `Transpose.Core` + `Transpose.Newtonsoft.Json` |
+| `<DefineConstants>H5</DefineConstants>` | `<DefineConstants>TRANSPOSE</DefineConstants>` |
+| `h5.json` | `tps.json` |
+| `using H5;` | `using Transpose;` |
+| `using static H5.Core.dom;` | `using static Transpose.Core.dom;` |
+| `dotnet tool install --global h5-compiler` | `dotnet tool install --global Transpose.Compiler` |
+| output `bin/Release/netstandard2.0/h5/` | output `bin/Release/netstandard2.0/tps/` |
+
+The output-folder change also affects `demo.json` (`frontEndOutput`) and the CLI's
+`upload-front-end` path.
+
 ### Workspace Definitions
 
 Scripts in `workspace-definitions/code/` are uploaded to the workspace runtime.
@@ -233,7 +266,7 @@ reference exist:
 - **`scheduled-tasks/`** — cron jobs with `[task: ...]` headers (e.g. `refresh-stats.cs`, which precomputes the snapshot `stats.cs` serves — the cache-stampede-free pattern).
 - **`chat-ai-tools/`** — ChatAI tools with `[tools: ...]` headers (e.g. `find-medicines.cs`).
 
-Global scope in endpoints/tasks includes: `Graph`, `Q()`, `Body`, `Header`, `CurrentUser`, `CancellationToken`, `Logger`, `ChatAI`, `RunEndpoint<T>(...)`, `LogAsync(...)`. ChatAI tools instead take a `ToolScope scope`. See the `curiosity-endpoints`, `curiosity-scheduled-tasks`, and `curiosity-chat-ai-tools` skills, plus `workspace-definitions/code/INSTRUCTIONS.md`.
+Global scope in endpoints/tasks includes: `Graph`, `Q()`, `Body`, `Headers`, `CurrentUser`, `CurrentEndpointUID`, `CancellationToken`, `Logger`, `ChatAI`, `AgentAI`, `RunEndpointAsync<T>(...)`, `RelayStatusAsync(...)`, `GetSecretAsync(Secrets.X)`. ChatAI tools instead take a `ToolScope scope`. See the `curiosity-endpoints`, `curiosity-scheduled-tasks`, and `curiosity-chat-ai-tools` skills, plus `workspace-definitions/code/INSTRUCTIONS.md`.
 
 Scheduled-task and ChatAI-tool files require a stable, round-tripping `UID128` in their header — mint one with `dotnet run --project Other/FindHardcodedUID -- <prefix>` (in the Curiosity Workspace / Mosaik repo); not every 22-char string is valid.
 

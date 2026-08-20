@@ -42,7 +42,7 @@ Rules:
 - Relationships become edges with `fromNode`, `toNode`, `name`, `hasMany`.
 - Set `overwrite: true` on all nodes initially; you will flip them to `false` after running the generator.
 - Set `workspaceName` to something descriptive.
-- **Never guess UIcons values.** The full list of 4906 valid names is in `docs/UIcons.txt` (one per line).
+- **Never guess UIcons values.** The full list of 5372 valid names is in `docs/UIcons.txt` (one per line).
   Before choosing an icon, search it:
   ```bash
   grep -i "pill\|medical\|hospital" docs/UIcons.txt

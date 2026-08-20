@@ -260,7 +260,7 @@ chatView.WithCustomHeader(CreateHeader)
 ## 9. UIcons — never guess an icon name
 
 The h5/Tesserae compiler **fails hard** if a `UIcons.*` value doesn't exist. There
-are 4,906 valid names in `docs/UIcons.txt`. Before using one, grep it:
+are 5,372 valid names in `docs/UIcons.txt`. Before using one, grep it:
 ```bash
 grep -i "medicine" docs/UIcons.txt
 ```

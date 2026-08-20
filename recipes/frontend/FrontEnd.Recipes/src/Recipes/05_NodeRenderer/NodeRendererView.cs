@@ -39,7 +39,7 @@ namespace FrontEnd.Recipes.Recipes._05_NodeRenderer
         }
 
         private static IComponent Bullet(string text) =>
-            HStack().AlignItemsStart().Children(Icon(UIcons.Check).PR(8).PT(4), TextBlock(text).BreakSpaces()).PB(4);
+            HStack().AlignItems(ItemAlign.Start).Children(Icon(UIcons.Check).PR(8).PT(4), TextBlock(text).BreakSpaces()).PB(4);
 
         public HTMLElement Render() => _container.Render();
     }

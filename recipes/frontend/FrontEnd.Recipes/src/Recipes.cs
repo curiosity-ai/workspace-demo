@@ -106,7 +106,7 @@ namespace FrontEnd.Recipes
                 Title       = "Sidebar",
                 Summary     = "Inject custom buttons into the default sidebar and react to the current route.",
                 Route       = "#/recipe/sidebar",
-                Icon        = UIcons.Menu,
+                Icon        = UIcons.MenuBurger,
                 ViewFactory = state => new SidebarView(state)
             },
             new RecipeInfo

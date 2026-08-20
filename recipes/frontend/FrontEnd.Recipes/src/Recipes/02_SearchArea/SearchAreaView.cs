@@ -1,6 +1,7 @@
 using Mosaik;
 using Mosaik.Components;
 using Mosaik.Components.Nodes;
+using Mosaik.Helpers;
 using Mosaik.Schema;
 using Tesserae;
 using static H5.Core.dom;

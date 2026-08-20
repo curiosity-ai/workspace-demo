@@ -104,6 +104,13 @@ return new FindMedicinesTool();
 | `scope.SetToolCallDisplayName("…")` | Live label for the tool-call chip in the UI. |
 | `scope.AddSnippet(uid, text, label, labelTitle, …)` | Attach an **evidence snippet** to the answer (clickable citation). Returns a snippet id you can include in the JSON. |
 | `scope.StoreContext<T>(name, value)` / `scope.TryGetContext<T>(name, out value)` | Persist/read per-chat context across tool calls. |
+| `scope.GetOrCreateContext<T>(name, factory)` | Read per-chat context, creating it on first use. |
+| `scope.CurrentToolUID` | UID of the tool being executed. |
+| `scope.GetSecretAsync(Secrets.X)` | Read a stored workspace secret (Manage / Configure / Secrets). Never hard-code a credential; every read is audited. |
+| `scope.SetProgress(name, progress, stage)` / `scope.SetProgressDone(name)` | Report progress for a long-running tool call. |
+| `scope.StoreUserFileAsync(fileName, contentType, source, stream)` | Attach a generated file to the chat. |
+| `scope.RunEndpointAsync<T>(Endpoints.X.Path, …)` | Reuse an existing endpoint's logic. |
+| `scope.RunToolAsync<T>(toolUID, functionName, argumentsJson)` | Call another tool; pair with `scope.ReportNestedToolCall(...)`. |
 
 **Grounding pattern** — return data *and* a citation:
 ```csharp

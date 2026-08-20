@@ -1,6 +1,6 @@
 ---
 name: curiosity-endpoints
-description: Use when writing or editing a Curiosity Workspace custom endpoint — a C# script under `workspace-definitions/code/endpoints/*.cs` that runs inside the workspace runtime, has direct access to the graph (`Graph`, `Q()`), the LLM (`ChatAI`), the request `Body`/`CurrentUser`, and returns a value that becomes the HTTP response. This is where REST business logic lives. TRIGGER when a `.cs` file starts with `[endpoint: Curiosity.Endpoints.Path(...)]` / `[endpoint: Curiosity.Endpoints.AccessMode(...)]`; when code uses the endpoint globals `Body`, `Q()`, `Graph`, `CurrentUser`, `RunEndpoint<T>(...)`, `ChatAI.GetCompletionAsync(...)`; when someone asks to "add an endpoint", "expose an API", "build business logic", "paginate/search results over HTTP", or "call an endpoint from the front-end/connector". SKIP for ASP.NET/Express/FastAPI controllers in a normal web app, and for the data connector (that's `curiosity-data-connector`).
+description: Use when writing or editing a Curiosity Workspace custom endpoint — a C# script under `workspace-definitions/code/endpoints/*.cs` that runs inside the workspace runtime, has direct access to the graph (`Graph`, `Q()`), the LLM (`ChatAI`), the request `Body`/`CurrentUser`, and returns a value that becomes the HTTP response. This is where REST business logic lives. TRIGGER when a `.cs` file starts with `[endpoint: Curiosity.Endpoints.Path(...)]` / `[endpoint: Curiosity.Endpoints.AccessMode(...)]`; when code uses the endpoint globals `Body`, `Q()`, `Graph`, `CurrentUser`, `RunEndpointAsync<T>(...)`, `ChatAI.GetCompletionAsync(...)`; when someone asks to "add an endpoint", "expose an API", "build business logic", "paginate/search results over HTTP", or "call an endpoint from the front-end/connector". SKIP for ASP.NET/Express/FastAPI controllers in a normal web app, and for the data connector (that's `curiosity-data-connector`).
 ---
 
 # Building Curiosity Workspace Endpoints
@@ -42,11 +42,13 @@ return $"Hello from the Medicine Explorer — {DateTimeOffset.UtcNow:u}";
 | `Curiosity.Endpoints.SyncWithRequest` | Run synchronously with the request (good for short calls / external callers). Omit for **pooling** mode (long-running background execution that won't time out). |
 | `Curiosity.Endpoints.EnableMonitoring` | Track metrics/exceptions for this endpoint. |
 | `Curiosity.Endpoints.AccessGroup("uid")` | Restrict to an access group. |
+| `Curiosity.Endpoints.ForAdmins` | Shorthand for `AccessMode("AdminOnly")`. |
+| `Curiosity.Endpoints.Unauthenticated` | Shorthand for unrestricted access — only applies when no explicit `AccessMode` is set. |
 
 **Sync vs pooling:** sync returns the value directly. Pooling endpoints that take
 more than a few seconds reply `202 Accepted` with an `MSK-ENDPOINT-KEY` header;
 the caller retries until it gets the final `200`. Use pooling for heavy work;
-relay progress with `await LogAsync("…")`.
+relay progress with `await RelayStatusAsync("…")`.
 
 ## 2. The global scope
 
@@ -54,24 +56,29 @@ These objects and methods are available directly in any endpoint body:
 
 ```csharp
 // Global objects
-Graph Graph;                         // the graph database (also aliased as G)
+Graph Graph;                         // the graph database
 ILogger Logger;                      // write to application logs
 string Body;                         // request body (if any)
-IHeaderDictionary Header;            // request headers
+IReadOnlyDictionary<string, StringValues> Headers;  // request headers
 ChatAI ChatAI;                       // generative-AI helper (LLM completions, chat)
+AgentAI AgentAI;                     // run workspace agents
 QueryTracker Tracker;                // endpoint statistics
 CancellationToken CancellationToken; // request cancellation
-bool IsCancellationRequested;        // shortcut
-Action ThrowIfCancellationRequested; // throws if the request was cancelled
 UID128 CurrentUser;                  // the calling user (IsNull() if unauthenticated)
+UID128 CurrentEndpointUID;           // the endpoint whose code is running
 
 // Methods
 IQuery Query();  IQuery Q();          // start a graph query (see curiosity-graph-queries)
-UID128 UID(string uid);               // parse a UID128
-Task<T> RunEndpoint<T>(string name, string body = null, UID128? user = null, bool? runAsAdmin = null, CancellationToken ct = default) where T : class;
-Task<T> RunEndpointOnPrimary<T>(...); // same, forced onto the primary server
+Task<T> RunEndpointAsync<T>(EndpointUID endpointName, string body = null, UID128? user = null, bool? runAsAdmin = null, bool propagateStatus = true, IReadOnlyDictionary<string, StringValues> headers = null, CancellationToken ct = default) where T : class;
+Task<T> RunEndpointOnPrimaryAsync<T>(...); // same, forced onto the primary server
+Task<string> GetSecretAsync(SecretUID secret);  // read a stored secret, e.g. GetSecretAsync(Secrets.MyApiKey)
+HttpClient CreateHttpClient();        // pooled HttpClient for outbound calls
+Task    RelayStatusAsync(string message);  // relay progress to a pooling caller / front-end
 string  GetDownloadTokenForFile(UID128 fileUID, TimeSpan validity);
-Task    LogAsync(string message);     // relay progress to a pooling caller / front-end
+
+// Response helpers (return these to control the HTTP status)
+EndpointResponse Ok(...); BadRequest(...); NotFound(...); Unauthorized(...); Forbid(...); Redirect(...);
+EndpointResponse StatusCode(HttpStatusCode code, object content);
 ```
 
 Returning text: just `return "some string";`. Returning JSON: `return` any
@@ -149,13 +156,13 @@ return await ChatAI.GetCompletionAsync(CurrentUser, prompts, maxTokens: 1000);
 ```csharp
 [endpoint: Curiosity.Endpoints.Path("reindex")]
 [endpoint: Curiosity.Endpoints.AccessMode("AdminOnly")]
-for (int i = 0; i < 100; i++) { await LogAsync($"Working… {i}%"); await Task.Delay(100); }
+for (int i = 0; i < 100; i++) { await RelayStatusAsync($"Working… {i}%"); await Task.Delay(100); }
 return "Done";
 ```
 
 **Reuse logic by calling another endpoint:**
 ```csharp
-return await RunEndpoint<string>("hello");
+return await RunEndpointAsync<string>(Endpoints.Hello.Path);
 ```
 
 ## 4. Custom chat endpoints
@@ -194,7 +201,7 @@ their UIDs in `enabledTools` (see `curiosity-chat-ai-tools`).
 ```csharp
 var hello = await Mosaik.API.Endpoints.CallAsync<string>("hello");
 var page  = await Mosaik.API.Endpoints.CallAsync<EmitResult>("medicines", new { Page = 0 });
-// pooling with status relayed from LogAsync:
+// pooling with status relayed from RelayStatusAsync:
 var done  = await Mosaik.API.Endpoints.CallWithStatusAsync<string>("reindex");
 ```
 

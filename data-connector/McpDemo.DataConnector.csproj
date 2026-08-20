@@ -8,6 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Curiosity.Library" Version="26.2.64566" />
+    <PackageReference Include="Curiosity.Library" Version="26.8.4079" />
   </ItemGroup>
 </Project>
