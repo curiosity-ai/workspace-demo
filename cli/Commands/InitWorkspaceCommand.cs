@@ -89,24 +89,8 @@ internal static class InitWorkspaceCommand
                 "-v", $"{storageDir}:/data/",
                 "-e", "storage=/data/curiosity",
             };
-            // Pass the JWT signing key so the pinned tokens (minted with it) validate.
-            var jwtKey = Repo.Get(Repo.JwtKeyVar);
-            if (!Repo.IsPlaceholder(jwtKey))
-            {
-                Out.Info($"  passing {Repo.JwtKeyVar} for signed-token validation");
-                runArgs.Add("-e");
-                runArgs.Add($"{Repo.JwtKeyVar}={jwtKey}");
-            }
-            // Pass any deployment-pinned tokens so the workspace accepts them as valid
-            // bearer tokens — no UI login needed to mint one. Each must be a genuine
-            // signed JWT minted for its surface with MSK_JWT_KEY (the server validates
-            // the signature); the key above must match the one used to mint them.
-            foreach (var (name, value) in Repo.PinnedTokens())
-            {
-                Out.Info($"  pinning {name} for token-free access");
-                runArgs.Add("-e");
-                runArgs.Add($"{name}={value}");
-            }
+            // Nothing token-related is passed to the container: the CLI signs in to the
+            // workspace afterwards (POST /api/login/create) and issues the tokens it needs.
             runArgs.Add(image);
             Proc.Run("docker", runArgs, workingDir: null);
         }
@@ -139,15 +123,15 @@ internal static class InitWorkspaceCommand
             Workspace is running at: {url}
 
             Next steps:
-            1. Open the workspace in your browser and sign in (default: admin/admin for fresh local setup).
-            2. Finish the initial workspace setup wizard.
-            3. Generate tokens (mint with `curiosity-cli mint-token -k $MSK_JWT_KEY`, or in the admin UI):
-               - Library token -> set MSK_LIBRARY_TOKEN in .env
-               - Interface upload token (optional) -> set MSK_INTERFACE_TOKEN in .env
-            4. If .env does not exist, create it:
+            1. If .env does not exist, create it:
                cp .env.example .env
-            5. Run the full deploy:
+            2. Run the full deploy:
                dotnet run --project cli/McpDemo.Cli.csproj -- run-demo
+
+            The deploy signs in to the workspace (POST /api/login/create) and issues the
+            tokens it needs, so nothing has to be pasted into .env. A fresh workspace uses
+            admin/admin; set CURIOSITY_USERNAME / CURIOSITY_PASSWORD in .env once you
+            change that, or set the MSK_*_TOKEN values to use tokens from the admin UI.
 
             Token guide: {Path.Combine(Repo.RootDir, "docs", "API-KEYS.md")}
             """);

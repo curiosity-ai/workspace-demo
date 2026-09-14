@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+
 namespace McpDemo.Cli.Commands;
 
 /// <summary>
@@ -6,17 +8,11 @@ namespace McpDemo.Cli.Commands;
 /// </summary>
 internal static class UploadEndpointsCommand
 {
-    public static void Run()
+    public static async Task RunAsync()
     {
-        var url = Repo.CuriosityUrl;
-        var apiToken = Repo.Get(Repo.LibraryTokenVar);
+        var apiToken = await WorkspaceTokens.LibraryAsync();
 
-        if (Repo.IsPlaceholder(apiToken))
-            throw new CliException(
-                $"Missing {Repo.LibraryTokenVar}. Set it in {Repo.RootDir}/.env\n" +
-                $"See {Repo.RootDir}/docs/API-KEYS.md");
-
-        Workspace.UploadDefinitions(url, apiToken!, DemoManifest.Load());
+        Workspace.UploadDefinitions(Repo.CuriosityUrl, apiToken, DemoManifest.Load());
         Out.Info("Done. Workspace definitions uploaded.");
     }
 }

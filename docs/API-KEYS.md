@@ -1,63 +1,48 @@
 # Tokens and API Keys
 
-The workspace uses one bearer token per surface. All three live in `.env` under their
-`MSK_*` names, whether you **mint** them with the CLI (no UI login) or **create** them
-in the admin UI:
+The workspace uses one bearer token per surface. **You normally don't have to create any
+of them**: the CLI signs in to the workspace and issues them itself.
 
-| Variable | Required | Used by |
-|---|---|---|
-| `MSK_LIBRARY_TOKEN` | **Yes** | Data connector, workspace-definitions uploads, `configure`, workspace cleaner |
-| `MSK_INTERFACE_TOKEN` | Recommended | Front-end upload via `curiosity-cli` |
-| `MSK_ENDPOINTS_TOKEN` | Optional | Calling custom REST endpoints |
+| Variable | Used by |
+|---|---|
+| `MSK_LIBRARY_TOKEN` | Data connector, workspace-definitions uploads, `configure`, workspace cleaner |
+| `MSK_INTERFACE_TOKEN` | Front-end upload via `curiosity-cli` |
+| `MSK_ENDPOINTS_TOKEN` | Calling custom REST endpoints |
 
-There are two ways to obtain them. Minting (option A) is the fastest for a fresh local
-deploy; the admin UI (option B) is there if you prefer clicking through it.
+Each is optional in `.env`. When one is empty, the CLI issues that surface's token at
+deploy time; when one is set, that value is used as-is and no token is issued for it.
 
-## Option A — mint the tokens (no UI login)
+## Option A — let the CLI issue the tokens (default)
 
-Generate one signing key, then mint one long-lived token per surface with it.
-`init-workspace` and Docker Compose pass `MSK_JWT_KEY` + the tokens to the workspace
-container, which then accepts them as valid signed tokens.
+The CLI does exactly what the admin UI's token screen does, over HTTP:
 
-The tokens are **not** arbitrary strings — the server validates each one's JWT
-signature and surface claim, deriving its verification key from `MSK_JWT_KEY`. That
-key must match the one used to mint them, or the server rejects them.
+1. `POST {CURIOSITY_URL}api/login/create` with `{ "Username": …, "Password": … }`
+   returns a session JWT.
+2. With that JWT as the bearer token, one call per surface issues a long-lived token:
+   - `GET api/library/token?purpose=…&duration=…` → `MSK_LIBRARY_TOKEN`
+   - `GET api/library/token-front-end-upload?purpose=…&duration=…` → `MSK_INTERFACE_TOKEN`
+   - `GET api/endpoints/token/*?purpose=…&duration=…` → `MSK_ENDPOINTS_TOKEN`
+
+So the only thing `.env` needs is the account to sign in with:
 
 ```bash
-# 1. Generate a signing key once (a 64-byte base64 value). Keep it secret and
-#    stable — changing it invalidates every token minted with it.
-KEY=$(curiosity-cli generate-jwt-key)
+# .env — a fresh workspace starts with admin/admin
+CURIOSITY_USERNAME=admin
+CURIOSITY_PASSWORD=admin
 
-# 2. Mint one long-lived token per surface, signed with that key.
-#    library   -> data connector + endpoint & tool uploads (MSK_LIBRARY_TOKEN)
-#    interface -> front-end upload (MSK_INTERFACE_TOKEN)
-#    endpoints -> calling custom REST endpoints (MSK_ENDPOINTS_TOKEN)
-LIBRARY=$(curiosity-cli mint-token   -s library   -k "$KEY")
-INTERFACE=$(curiosity-cli mint-token -s interface -k "$KEY")
-ENDPOINTS=$(curiosity-cli mint-token -s endpoints -k "$KEY")
-
-# 3. Pin them in .env. MSK_JWT_KEY must match the key used above, or the server
-#    rejects the tokens as invalid signatures.
-cat >> .env <<EOF
-MSK_JWT_KEY=$KEY
-MSK_LIBRARY_TOKEN=$LIBRARY
-MSK_INTERFACE_TOKEN=$INTERFACE
-MSK_ENDPOINTS_TOKEN=$ENDPOINTS
-EOF
+# Optional: how long the issued tokens stay valid (days, default 365)
+# CURIOSITY_TOKEN_DAYS=365
 ```
 
 Notes:
 
-- If `MSK_JWT_KEY` is left unset, the server falls back to deriving its key from the
-  graph name (`MosaikGraph` by default) — so for a quick local test you can mint with
-  `-k MosaikGraph` and skip step 1, but set a real key for anything shared. If the
-  workspace is **already running** without `MSK_JWT_KEY`, either restart it so it picks
-  up the key, or mint against its current key with `-k MosaikGraph`.
-- `generate-jwt-key` / `mint-token` require a `curiosity-cli` new enough to include
-  them; if the installed tool predates the feature, run from source:
-  `dotnet run --project <path-to>/Curiosity.CLI.csproj -- mint-token -s library -k "$KEY"`.
-- The `configure` step's admin calls need a token minted by a **system-admin** user;
-  the library token satisfies this for automated deploys.
+- Use a **system-admin** account: the `configure` step's admin calls (search / AI-search /
+  facets / NLP) need one, and only an admin can issue library tokens.
+- Tokens are issued per run and live in the CLI process (and the data-connector subprocess
+  it starts). To keep a token around, either paste it into `.env` or create one in the
+  admin UI — see option B.
+- Sign-in cannot complete non-interactively for accounts behind SSO or two-factor auth.
+  Use option B for those.
 
 ## Option B — create the tokens in the admin UI
 
@@ -66,7 +51,8 @@ Notes:
    name it, and copy the generated token into `MSK_LIBRARY_TOKEN`.
 3. **Interface upload token** — go to **Management** → **Settings** → **Interfaces**,
    click **Generate Upload Token**, and copy it into `MSK_INTERFACE_TOKEN`.
-4. Leave `MSK_JWT_KEY` empty when using UI-created tokens.
+
+Any token set this way wins over option A for that surface.
 
 Without an interface token you can still upload the front-end manually by zipping the
 `h5/` output folder and uploading it via the admin UI.
@@ -86,15 +72,16 @@ your workspace uses OpenAI as the AI provider.
 Then configure the AI provider in the workspace admin UI:
 **Management** → **Settings** → **AI** → select OpenAI and enter your key.
 
-## Token summary
+## Summary
 
 ```bash
 # .env
 CURIOSITY_URL=http://localhost:8080/
-MSK_JWT_KEY=your-signing-key          # only when minting; leave empty for UI tokens
-MSK_LIBRARY_TOKEN=your-library-token
-MSK_INTERFACE_TOKEN=your-interface-token
-MSK_ENDPOINTS_TOKEN=your-endpoints-token
+CURIOSITY_USERNAME=admin              # account the CLI signs in with
+CURIOSITY_PASSWORD=admin
+MSK_LIBRARY_TOKEN=                    # leave empty: issued at deploy time
+MSK_INTERFACE_TOKEN=                  # leave empty: issued at deploy time
+MSK_ENDPOINTS_TOKEN=                  # leave empty: issued at deploy time
 OPENAI_API_KEY=sk-your-openai-key     # optional
 ```
 

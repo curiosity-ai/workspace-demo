@@ -53,13 +53,14 @@ Pick an exact match from the output. Safe fallbacks that always exist: `Document
 ### Full deploy (recommended)
 
 ```bash
-cp .env.example .env                                        # configure tokens
+cp .env.example .env                                        # set the workspace sign-in
 dotnet run --project cli/McpDemo.Cli.csproj -- run-demo     # starts workspace + connector + build + upload everything
 ```
 
-`run-demo` **starts the workspace itself** when none is reachable (so the JWT key +
-pinned tokens get set on it at launch), then deploys. Choose how it starts with
-`--backend docker` (default) or `--backend native` — see [Workspace backend](#workspace-backend-docker--native).
+`run-demo` **starts the workspace itself** when none is reachable, then signs in to it
+(`POST /api/login/create`) to issue the bearer tokens it needs, then deploys. Choose how
+the workspace starts with `--backend docker` (default) or `--backend native` — see
+[Workspace backend](#workspace-backend-docker--native).
 
 ### Running components individually
 
@@ -94,6 +95,7 @@ command via `dotnet run --project cli/McpDemo.Cli.csproj -- <command>`:
 | Command | What it does |
 |---|---|
 | `init-workspace` | Start local workspace Docker container, wait until ready |
+| `login [--save]` | Sign in (`/api/login/create`) and issue one bearer token per surface; prints them as `.env` lines |
 | `run-demo` (alias `deploy`) | Full deploy: **start workspace (if none running)** → connector → build → upload front-end → import definitions → **configure** |
 | `upload-front-end` | Build + upload front-end and workspace definitions (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
@@ -134,13 +136,13 @@ name + fixed relative paths), so existing demos keep working with no manifest.
 
 When a command needs a workspace and none is reachable, `run-demo` starts one. Which
 backend it uses is selected by `--backend` (global flag) or the `CURIOSITY_BACKEND`
-env var, defaulting to **docker**. Either way, `MSK_JWT_KEY` and the pinned `MSK_*_TOKEN`s
-are set on the workspace at launch, so the pinned tokens validate without a UI login.
+env var, defaulting to **docker**. Neither backend needs any token environment: the CLI
+signs in to the workspace afterwards and issues its own tokens.
 
 | Backend | How it starts | Notes |
 |---|---|---|
-| `docker` (default) | Reuses the `init-workspace` container logic (`docker run` with the tokens as `-e`). | Same behavior as before. |
-| `native` | `dotnet run --project <workspace>` in the project's own dir, tokens set as **process env**. | Requires a `workspace` field in `demo.json`. Detaches like `docker -d`; logs go to `workspace-native.log` next to the project. |
+| `docker` (default) | Reuses the `init-workspace` container logic (`docker run`). | Same behavior as before. |
+| `native` | `dotnet run --project <workspace>` in the project's own dir. | Requires a `workspace` field in `demo.json`. Detaches like `docker -d`; logs go to `workspace-native.log` next to the project. |
 
 ```bash
 # Start the workspace natively and deploy against it:
@@ -171,8 +173,9 @@ optional `workspace-config.json` and applies those settings by calling the
 workspace's **existing** admin endpoints (`/api/index/new`, `/api/search/...`,
 `/api/nlp/...`, `/api/aisearch/preferences`) — no endpoint is added to the workspace.
 Each item is best-effort and non-fatal; failures are reported with a "configure
-manually in the admin UI" hint. The `MSK_LIBRARY_TOKEN` must be created by a
-**system-admin** user for the admin calls to be authorized. See a full example in
+manually in the admin UI" hint. The account the CLI signs in as (or the
+`MSK_LIBRARY_TOKEN` you supply) must be a **system-admin** for the admin calls to be
+authorized. See a full example in
 `workspace-config.json` (this repo) and in
 `../technical-support/workspace-config.json`.
 
@@ -268,16 +271,32 @@ When adding or removing a field, update **all three places**:
 |---|---|---|
 | `CURIOSITY_URL` | No (default: `http://localhost:8080/`) | Workspace URL |
 | `CURIOSITY_BACKEND` | No (default: `docker`) | How `run-demo` starts the workspace when none is running: `docker` or `native` (also `--backend`). |
-| `MSK_LIBRARY_TOKEN` | Yes | Bearer token for the library surface: data connector + endpoint/tool uploads. Read directly by the CLI and the connector subprocess. |
-| `MSK_INTERFACE_TOKEN` | Recommended | Bearer token for front-end upload |
-| `MSK_ENDPOINTS_TOKEN` | No | Bearer token for calling custom REST endpoints |
-| `MSK_JWT_KEY` | No | Signing key the server derives its token-verification key from (falls back to the graph name when unset). `init-workspace`/Compose pass it to the workspace container. Set it only when **minting** the tokens above (`curiosity-cli generate-jwt-key` / `mint-token`); leave empty when the tokens were created in the admin UI. When set, it must match the key the tokens were minted with, or the server rejects them. |
+| `CURIOSITY_USERNAME` | No (default: `admin`) | Workspace account the CLI signs in as to issue its tokens. Must be a system-admin. |
+| `CURIOSITY_PASSWORD` | No (default: `admin`) | Password for that account |
+| `CURIOSITY_TOKEN_DAYS` | No (default: `365`) | Lifetime, in days, of the tokens the CLI issues |
+| `MSK_LIBRARY_TOKEN` | No | Override: bearer token for the library surface (data connector + endpoint/tool uploads) |
+| `MSK_INTERFACE_TOKEN` | No | Override: bearer token for front-end upload |
+| `MSK_ENDPOINTS_TOKEN` | No | Override: bearer token for calling custom REST endpoints |
 | `OPENAI_API_KEY` | No | Only if workspace AI provider requires it |
 
-The three `MSK_*_TOKEN`s are the bearer tokens the CLI and data connector use, one per
-surface — whether **minted** with the CLI (`init-workspace`/Compose pass them to the
-container so it accepts them with no UI login) or **created** in the admin UI. Minted
-tokens are genuine signed JWTs the server validates by signature + surface.
+### Tokens
+
+The CLI does not require any token in `.env`. It obtains them the way the admin UI does
+(`cli/WorkspaceTokens.cs`):
+
+1. `POST {CURIOSITY_URL}api/login/create` with `{ "Username", "Password" }` → session JWT
+2. With that JWT as the bearer token, one call per surface:
+   `GET api/library/token`, `GET api/library/token-front-end-upload`,
+   `GET api/endpoints/token/*` (each takes `purpose` + `duration` in days)
+
+Issued tokens are cached in the process environment under their `MSK_*_TOKEN` names, so
+the data-connector subprocess (which reads `MSK_LIBRARY_TOKEN` itself) picks them up.
+An `MSK_*_TOKEN` already set in `.env` — e.g. one created in the admin UI — is used as-is
+and skips the sign-in for that surface.
+
+`dotnet run --project cli/McpDemo.Cli.csproj -- login [--save]` issues the three tokens
+and prints them as `.env` lines (or writes them there), for the standalone tools that read
+the tokens straight from the environment (data connector, workspace cleaner, `curiosity-cli`).
 
 ## Front-End Cross-Platform Notes
 

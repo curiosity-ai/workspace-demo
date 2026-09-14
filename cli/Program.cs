@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using McpDemo.Cli;
 using McpDemo.Cli.Commands;
 
-// Load .env from the repo root so every command sees CURIOSITY_URL, the MSK_* tokens,
-// etc. (mirrors the `source .env` step the shell scripts performed). The MSK_LIBRARY /
-// MSK_INTERFACE tokens are the tokens the upload commands and the connector subprocess
-// read directly — whether minted with MSK_JWT_KEY or created in the workspace UI.
+// Load .env from the repo root so every command sees CURIOSITY_URL, the sign-in
+// credentials, etc. (mirrors the `source .env` step the shell scripts performed). The
+// MSK_*_TOKEN values are optional overrides: when one is absent, the CLI signs in to the
+// workspace (POST /api/login/create) and issues that surface's token itself.
 Repo.LoadDotEnv();
 
 var root = new RootCommand(
@@ -53,6 +53,22 @@ var initWorkspace = new Command(
 initWorkspace.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(InitWorkspaceCommand.RunAsync); });
 root.Subcommands.Add(initWorkspace);
 
+// login
+var saveOption = new Option<bool>("--save")
+{
+    Description = "Write the issued tokens into the repo-root .env instead of only printing them.",
+};
+var login = new Command(
+    "login", "Sign in to the workspace and issue one bearer token per surface.");
+login.Options.Add(saveOption);
+login.SetAction((parseResult, ct) =>
+{
+    ApplySource(parseResult);
+    var save = parseResult.GetValue(saveOption);
+    return GuardAsync(() => LoginCommand.RunAsync(save));
+});
+root.Subcommands.Add(login);
+
 // run-demo (alias: deploy)
 var runDemo = new Command(
     "run-demo", "Full deploy: data connector -> build front-end -> upload front-end + definitions -> configure.");
@@ -62,14 +78,14 @@ root.Subcommands.Add(runDemo);
 
 // upload-front-end
 var uploadFrontEnd = new Command(
-    "upload-front-end", "Build and upload the front-end (and definitions if an API token is set).");
-uploadFrontEnd.SetAction(parseResult => { ApplySource(parseResult); return Guard(UploadFrontEndCommand.Run); });
+    "upload-front-end", "Build and upload the front-end, then the workspace definitions.");
+uploadFrontEnd.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(UploadFrontEndCommand.RunAsync); });
 root.Subcommands.Add(uploadFrontEnd);
 
 // upload-endpoints
 var uploadEndpoints = new Command(
     "upload-endpoints", "Upload only the workspace definitions (endpoints + config + NLP + search).");
-uploadEndpoints.SetAction(parseResult => { ApplySource(parseResult); return Guard(UploadEndpointsCommand.Run); });
+uploadEndpoints.SetAction((parseResult, ct) => { ApplySource(parseResult); return GuardAsync(UploadEndpointsCommand.RunAsync); });
 root.Subcommands.Add(uploadEndpoints);
 
 // configure

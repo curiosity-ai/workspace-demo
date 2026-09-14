@@ -82,34 +82,33 @@ Or use the CLI (without Compose) — same command on every platform:
 dotnet run --project cli/McpDemo.Cli.csproj -- init-workspace
 ```
 
-### 2. Configure tokens
+### 2. Configure sign-in (tokens are automatic)
 
-You have two options.
+The CLI gets its bearer tokens from the workspace itself: it signs in with
+`POST /api/login/create` and then issues one long-lived token per surface (library,
+front-end upload, endpoints). So `.env` only needs the account to sign in with:
 
-The CLI and data connector read one bearer token per surface from `.env`:
-
-| Variable | Required | Surface |
+| Variable | Default | Purpose |
 |---|---|---|
-| `MSK_LIBRARY_TOKEN` | **Yes** | Graph / data connector + endpoint & tool uploads |
-| `MSK_INTERFACE_TOKEN` | Recommended | Front-end upload |
-| `MSK_ENDPOINTS_TOKEN` | Optional | Calling custom REST endpoints |
-| `OPENAI_API_KEY` | Only for AI chat | Your OpenAI account |
+| `CURIOSITY_USERNAME` | `admin` | Workspace account the CLI signs in as |
+| `CURIOSITY_PASSWORD` | `admin` | Its password (a fresh workspace starts with admin/admin) |
+| `CURIOSITY_TOKEN_DAYS` | `365` | Lifetime of the issued tokens |
+| `OPENAI_API_KEY` | — | Only for AI chat / AI search |
 
-Get those tokens either way — use long, random values and don't reuse them in production:
+Use a **system-admin** account: the deploy's admin calls (search, AI search, facets, NLP)
+need one, and only an admin can issue library tokens.
 
-**Option A — mint them (no UI login, deploy from scratch).** Generate a signing key
-and mint one token per surface with it; `init-workspace` passes `MSK_JWT_KEY` + the
-tokens to the workspace container, which then accepts them as valid signed tokens.
+**Bringing your own tokens.** If you'd rather not store credentials — or the account is
+behind SSO or two-factor auth — create the tokens in the admin UI (Manage → Tokens → New
+Token) and set them in `.env`:
 
-```bash
-KEY=$(curiosity-cli generate-jwt-key)
-# then set MSK_JWT_KEY=$KEY and mint MSK_LIBRARY_TOKEN / MSK_INTERFACE_TOKEN / MSK_ENDPOINTS_TOKEN
-```
+| Variable | Surface |
+|---|---|
+| `MSK_LIBRARY_TOKEN` | Graph / data connector + endpoint & tool uploads |
+| `MSK_INTERFACE_TOKEN` | Front-end upload |
+| `MSK_ENDPOINTS_TOKEN` | Calling custom REST endpoints |
 
-**Option B — create them in the admin UI.** Open `http://localhost:8080`, log in
-(`admin`/`admin`), finish the setup wizard, then generate a Library token and an
-Interface Upload token (Manage → Tokens → New Token) and paste them into
-`MSK_LIBRARY_TOKEN` / `MSK_INTERFACE_TOKEN`. Leave `MSK_JWT_KEY` empty in this case.
+Whatever is set there is used as-is and skips the sign-in for that surface.
 
 See [`docs/API-KEYS.md`](docs/API-KEYS.md) for the full walkthrough.
 
@@ -124,8 +123,8 @@ dotnet run --project cli/McpDemo.Cli.csproj -- run-demo
 This single command:
 1. Pushes schema and seed data to the workspace graph
 2. Builds the front-end (C# → JavaScript via h5)
-3. Uploads the front-end (if `MSK_INTERFACE_TOKEN` is set)
-4. Imports workspace definitions — endpoints, tools, tasks (if `MSK_LIBRARY_TOKEN` is set)
+3. Uploads the front-end
+4. Imports workspace definitions — endpoints, tools, tasks
 5. Applies `workspace-config.json` — full-text search, AI search, facets, synonyms, NLP —
    by calling the workspace's existing admin endpoints (skipped if the file is absent)
 
@@ -133,8 +132,8 @@ This single command:
 
 Step 5 above applies the search/AI-search/facet/NLP/synonym settings declared in
 [`workspace-config.json`](workspace-config.json), so you normally do **not** need to
-click through the admin UI. The `MSK_LIBRARY_TOKEN` must belong to a **system-admin**
-user for those calls to be authorized. Each item is
+click through the admin UI. The account the CLI signs in as (or the `MSK_LIBRARY_TOKEN`
+you supply) must be a **system-admin** for those calls to be authorized. Each item is
 best-effort: anything that fails is logged with a "configure manually" hint, and the
 manual walkthrough remains in
 [`search-configuration/INSTRUCTIONS.md`](search-configuration/INSTRUCTIONS.md) and
@@ -191,6 +190,7 @@ dotnet run --project cli/McpDemo.Cli.csproj -- <command>
 | Command | What it does |
 |---|---|
 | `init-workspace` | Starts a local workspace Docker container, waits until ready |
+| `login [--save]` | Sign in (`/api/login/create`) and issue one bearer token per surface; prints them as `.env` lines |
 | `run-demo` | Full deploy: data connector → build front-end → upload front-end → import definitions → configure (alias: `deploy`) |
 | `upload-front-end` | Build + upload front-end and workspace definitions only (no data connector) |
 | `upload-endpoints` | Upload only workspace definitions (endpoints + ChatAI tools) |
@@ -200,14 +200,17 @@ dotnet run --project cli/McpDemo.Cli.csproj -- <command>
 
 Every command accepts a global `--source <dir>` (or the `DEMO_DIR` env var) to target a
 different demo folder (one containing a `demo.json`). The CLI reads the same `.env` and
-environment variables the old scripts did (`CURIOSITY_URL`, `MSK_LIBRARY_TOKEN`,
-`MSK_INTERFACE_TOKEN`, …).
+environment variables the old scripts did (`CURIOSITY_URL`, `CURIOSITY_USERNAME`,
+`CURIOSITY_PASSWORD`, the optional `MSK_*_TOKEN` overrides, …).
 
 ---
 
 ## Running Components Individually
 
-These commands work the same on all platforms:
+These commands work the same on all platforms. They bypass the CLI, so they need a token
+in the environment. Get one with
+`dotnet run --project cli/McpDemo.Cli.csproj -- login --save`, which writes
+`MSK_LIBRARY_TOKEN` / `MSK_INTERFACE_TOKEN` / `MSK_ENDPOINTS_TOKEN` into `.env`:
 
 ```bash
 # Generate boilerplate from generator.json
@@ -316,10 +319,12 @@ McpDemo/
 | `WORKSPACE_INSTANCE` | `init` | Container name suffix and local data folder name — change per instance when running multiple workspaces |
 | `WORKSPACE_PORT` | `8080` | Host port mapped to the workspace container |
 | `CURIOSITY_URL` | `http://localhost:8080/` | Workspace URL used by the data connector — must match `WORKSPACE_PORT` |
-| `MSK_JWT_KEY` | — | Signing key the server + `mint-token` share. Set only when minting; leave empty for UI-created tokens |
-| `MSK_LIBRARY_TOKEN` | — | **Required.** Bearer token for the library surface: data connector + endpoint/tool uploads |
-| `MSK_INTERFACE_TOKEN` | — | Recommended. Bearer token for front-end upload |
-| `MSK_ENDPOINTS_TOKEN` | — | Optional. Bearer token for calling custom REST endpoints |
+| `CURIOSITY_USERNAME` | `admin` | Workspace account the CLI signs in as to issue its tokens |
+| `CURIOSITY_PASSWORD` | `admin` | Password for that account |
+| `CURIOSITY_TOKEN_DAYS` | `365` | Lifetime, in days, of the tokens the CLI issues |
+| `MSK_LIBRARY_TOKEN` | — | Optional override. Bearer token for the library surface: data connector + endpoint/tool uploads |
+| `MSK_INTERFACE_TOKEN` | — | Optional override. Bearer token for front-end upload |
+| `MSK_ENDPOINTS_TOKEN` | — | Optional override. Bearer token for calling custom REST endpoints |
 | `OPENAI_API_KEY` | — | Only if workspace AI provider requires it |
 
 ## Troubleshooting
@@ -327,8 +332,8 @@ McpDemo/
 | Problem | Solution |
 |---|---|
 | Workspace not reachable | Run `docker compose up -d workspace` and wait for healthy status (`docker ps`) |
-| Front-end not uploaded | Set `MSK_INTERFACE_TOKEN` in `.env` and re-run `... -- upload-front-end` |
-| Endpoints not uploaded | Set `MSK_LIBRARY_TOKEN` in `.env` and re-run `... -- upload-endpoints` |
+| Front-end not uploaded | Re-run `... -- upload-front-end` (check `CURIOSITY_USERNAME` / `CURIOSITY_PASSWORD` if sign-in fails) |
+| Endpoints not uploaded | Re-run `... -- upload-endpoints` |
 | Search returns no results | Enable Full-Text Search on node types in the workspace admin UI |
 | `import-workspace-definitions` not found or `--zip` unrecognized | Upgrade Curiosity CLI: `dotnet tool update --global Curiosity.CLI` |
 

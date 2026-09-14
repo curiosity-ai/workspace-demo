@@ -31,11 +31,10 @@ internal static class ConfigureCommand
         }
 
         var url = Repo.CuriosityUrl;
-        var apiToken = Repo.Get(Repo.LibraryTokenVar);
-        if (Repo.IsPlaceholder(apiToken))
-            throw new CliException(
-                $"Missing {Repo.LibraryTokenVar} (must be a system-admin library token).\n" +
-                $"Set it in {Repo.RootDir}/.env — see {Repo.RootDir}/docs/API-KEYS.md");
+
+        // The admin calls below need a system-admin library token: either one issued by
+        // signing in to the workspace, or MSK_LIBRARY_TOKEN when it is set in .env.
+        var apiToken = await WorkspaceTokens.LibraryAsync();
 
         var baseUrl = url.EndsWith("/", StringComparison.Ordinal) ? url : url + "/";
         var lang = string.IsNullOrWhiteSpace(config.Language) ? "en" : config.Language!;

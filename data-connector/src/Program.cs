@@ -10,7 +10,8 @@ var connectorName = Environment.GetEnvironmentVariable("CURIOSITY_CONNECTOR_NAME
 
 if (string.IsNullOrWhiteSpace(apiToken))
 {
-    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN. See .env for setup");
+    Console.Error.WriteLine("Missing MSK_LIBRARY_TOKEN.");
+    Console.Error.WriteLine("Get one with: dotnet run --project cli/McpDemo.Cli.csproj -- login --save");
     return;
 }
 

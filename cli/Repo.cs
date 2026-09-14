@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -108,29 +107,15 @@ internal static class Repo
     public static bool IsPlaceholder(string? value)
         => string.IsNullOrWhiteSpace(value) || value!.StartsWith("replace-with-");
 
-    // ── JWT signing key + deployment-pinned tokens ──────────────────────────────
-    // When these are set, the workspace accepts the pinned tokens as valid bearer
-    // tokens for the matching surface, so deploys can run from scratch without first
-    // logging into the admin UI to mint a token. The server validates each pinned
-    // token's JWT signature (an arbitrary string is rejected), deriving its key from
-    // MSK_JWT_KEY — so that same key must be passed to the container and used to mint
-    // the tokens (curiosity-cli mint-token -k $MSK_JWT_KEY).
+    // ── Workspace bearer tokens ────────────────────────────────────────────────
+    // One token per surface. They are normally issued at deploy time by signing in to
+    // the workspace (POST /api/login/create, then the per-surface token endpoints) —
+    // see WorkspaceTokens. Setting one of these in .env (e.g. a token created in the
+    // admin UI) skips the sign-in for that surface and uses the value as-is.
 
-    public const string JwtKeyVar         = "MSK_JWT_KEY";         // signing key for the pinned tokens
     public const string LibraryTokenVar   = "MSK_LIBRARY_TOKEN";   // graph + definitions uploads
     public const string InterfaceTokenVar = "MSK_INTERFACE_TOKEN"; // front-end upload
     public const string EndpointsTokenVar = "MSK_ENDPOINTS_TOKEN"; // calling custom REST endpoints
-
-    /// <summary>The pinned tokens that are actually set, as (name, value) pairs.</summary>
-    public static IEnumerable<(string Name, string Value)> PinnedTokens()
-    {
-        foreach (var name in new[] { LibraryTokenVar, InterfaceTokenVar, EndpointsTokenVar })
-        {
-            var value = Get(name);
-            if (!IsPlaceholder(value))
-                yield return (name, value!);
-        }
-    }
 
     /// <summary>Project name detected from the single <c>*.sln</c> in the demo folder.</summary>
     public static string DetectProjectName()
